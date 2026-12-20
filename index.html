@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bullshitter 瞎掰王</title>
+<title>Who is Bullshitter 誰是瞎掰王</title>
 <meta name="description" content="Bullshitter 瞎掰王：手機連線派對遊戲">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Lilita+One&family=Chiron+GoRound+TC:wght@900&display=swap">
 <style>
@@ -7300,7 +7300,7 @@ function joinNameScreen(){
 function pickScreen(){
   var mine=P(me)?P(me).ch:-1;
   return '<div class="h">選擇你的角色</div><div class="sub">點一個角色。被選走的會變灰，不能重複選。</div>'+picker()+
-   '<button class="btn'+(mine<0?' off':'')+'" data-act="pdone">'+(mine<0?'請先選一個角色':'確認：我選'+CH[mine].n)+'</button>'}
+   '<button class="btn'+(mine<0?' off':'')+'" data-act="pdone">'+(mine<0?'請先選一個角色':'確認：我選'+CH[mine].n)+'</button><button class="lnk" data-act="'+(isHost?'close':'leave')+'">'+(isHost?'關閉房間，回首頁':'離開房間，回首頁')+'</button>'}
 function lobbyScreen(){
   var n=plist().length,h='<div class="h">等候大廳 <span class="pill y">'+n+' 人</span></div>';
   if(isHost){
@@ -7311,7 +7311,7 @@ function lobbyScreen(){
   return h}
 function gameScreen(){
   var ph=G.phase,role=myRole(),Q=curQ(),head="";
-  if(ph==="lobby")return[lobbyScreen(),isHost?HLB+'<button class="btn gr'+(plist().length<3?' off':'')+'" data-act="start">'+(plist().length<3?'至少要 3 位玩家':'開始遊戲！隨機分配角色')+'</button>':""];
+  if(ph==="lobby")return[lobbyScreen(),isHost?HLB+'<button class="btn gr'+(plist().length<3?' off':'')+'" data-act="start">'+(plist().length<3?'至少要 3 位玩家':'開始遊戲！隨機分配角色')+'</button><button class="lnk" data-act="close">關閉房間，回首頁</button>':""];
   var total=G.set.rounds,rd='第 '+G.round+' 題／共 '+total+' 題';
   if(ph==="end"){return['<div class="h">遊戲結束！</div><div class="sub">最終排名</div>'+board()+(isHost?"":'<button class="lnk" data-act="leave">離開房間</button>'),isHost?HLB+'<button class="btn gr" data-act="again">再玩一局（回大廳）</button><button class="btn wh sm" data-act="close">關閉房間</button>':""]}
   if(!role&&ph!=="score")return['<div class="h">本回合觀戰中</div><div class="sub">這一回合你沒有被分配到身分，請等下一題。</div>',isHost?hostBar(ph):""];
@@ -7527,7 +7527,7 @@ document.addEventListener("click",function(e){
   else if(act==="redo"){var rv=revertScores();db.update(rv).then(function(){G.res=null;startRound(G.round,false)});toast("已換新題目重打這一題")}
   else if(act==="endgame"){setPhase("end")}
   else if(act==="again"){var u4={},base="rooms/"+code+"/";plist().forEach(function(i){u4[base+"players/"+i+"/s"]=0});u4[base+"round"]=0;u4[base+"used"]=null;u4[base+"th"]=null;u4[base+"roles"]=null;u4[base+"q"]=null;u4[base+"spk"]=null;u4[base+"vote"]=null;u4[base+"acc"]=null;u4[base+"res"]=null;setPhase("lobby",u4)}
-  else if(act==="close"){db.remove("rooms/"+code)}
+  else if(act==="close"){if(G&&G.phase!=="end"&&!confirm("確定要關閉房間嗎？所有玩家都會被請出。"))return;db.remove("rooms/"+code)}
 });
 
 /* 發言計時器 */

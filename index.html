@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Who is Bullshitter 誰是瞎掰王</title>
+<meta name="theme-color" content="#e0b53a"><title>Who is Bullshitter 誰是瞎掰王</title>
 <meta name="description" content="Bullshitter 瞎掰王：手機連線派對遊戲">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Lilita+One&family=Chiron+GoRound+TC:wght@900&display=swap">
 <style>
@@ -292,12 +292,12 @@ img,svg,canvas{-webkit-user-drag:none;user-drag:none}
 .kick{position:absolute;top:-6px;right:4px;z-index:3;width:24px;height:24px;border-radius:50%;background:var(--pk);color:#fff;border:2px solid var(--ink);font-size:15px;font-weight:900;line-height:18px;padding:0}
 .pcell[data-sel]{cursor:pointer}
 .pill.g{background:var(--gr)}
-#sndbtn{position:fixed;top:10px;right:10px;z-index:60;width:38px;height:38px;border-radius:50%;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font-size:18px;font-weight:900;line-height:1}
-#sndbtn.off{opacity:.55}
+#sndbtn{display:flex;align-items:center;justify-content:center;padding:0;position:fixed;top:10px;right:10px;z-index:60;width:38px;height:38px;border-radius:50%;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font-size:18px;font-weight:900;line-height:1}
+#sndbtn.off{opacity:1;background:#e7e0f7}
 #testbanner{pointer-events:none;display:none;position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--pk);color:#fff;font-weight:900;font-size:12px;text-align:center;padding:4px 8px}
 </style>
-<div id="app"><div class="phone" id="phone"><div class="notch"><i></i></div><div class="scr" id="scr"></div><div class="hostbar" id="hostBar" style="display:none"></div></div></div>
-<button id="sndbtn" aria-label="聲音">♪</button>
+<div id="app"><div class="phone" id="phone"><div class="scr" id="scr"></div><div class="hostbar" id="hostBar" style="display:none"></div></div></div>
+<button id="sndbtn" aria-label="聲音"></button>
 <div id="testbanner">測試模式：尚未設定 Firebase，資料只存在這台裝置的瀏覽器（同一個瀏覽器的多個分頁可互相測試）</div>
 <script>
 window.BS_FIREBASE={
@@ -7371,6 +7371,8 @@ function render(){
 function go(s){ui.screen=s;ui.err="";render()}
 
 /* ---------- 聲音 ---------- */
+var SPK_ON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1a1033" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="#1a1033"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>';
+var SPK_OFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1a1033" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="#1a1033"/><path d="M16 9.5l5 5M21 9.5l-5 5" stroke="#ff5fa2" stroke-width="2.8"/></svg>';
 var sndLast="",sndT=[];
 function sched(fx,ms){sndT.push(setTimeout(function(){window.SND&&SND.play(fx)},ms))}
 function sndSync(){
@@ -7381,7 +7383,7 @@ function sndSync(){
     if(s==="intro"){sched("stinger",0);sched("stinger",3000);sched("stinger",6000);sched("slam",9000);sched("sparkle",9350)}
     else if(s==="home"){sched("drop",150);sched("bulbs",1000);sched("sparkle",2100)}
     else if(s==="game"){if(ph==="role")sched("reveal",400);else if(ph==="reveal"||ph==="end")sched("fanfare",300);else if(ph==="score"){sched("coin",350);sched("coin",520);sched("coin",690)}}}
-  var b=document.getElementById("sndbtn");if(b){var on=SND.state.on.music||SND.state.on.sfx;b.textContent=on?"♪":"♪̸";b.classList.toggle("off",!on)}}
+  var b=document.getElementById("sndbtn");if(b){var on=SND.state.on.music||SND.state.on.sfx;var h=on?"on":"off";if(b.dataset.s!==h){b.dataset.s=h;b.innerHTML=on?SPK_ON:SPK_OFF}b.classList.toggle("off",!on);b.setAttribute("aria-label",on?"聲音開啟，點一下靜音":"已靜音，點一下開啟聲音")}}
 document.addEventListener("pointerdown",function(){window.SND&&SND.unlock()},true);
 document.addEventListener("keydown",function(){window.SND&&SND.unlock()},true);
 

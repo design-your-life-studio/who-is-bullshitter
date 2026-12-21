@@ -7256,13 +7256,14 @@ function askPw(ok){
   o.innerHTML='<div style="width:100%;max-width:320px;background:#fff6dc;border:4px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:20px 18px;text-align:center;font-family:inherit"><div style="font-weight:900;font-size:18px;color:var(--ink)">主持人密碼</div><div id="pwerr" style="min-height:20px;margin:6px 0;font-size:13px;font-weight:700;color:#d6336c"></div><input id="pwin" type="password" inputmode="numeric" autocomplete="off" placeholder="請輸入密碼" style="width:100%;box-sizing:border-box;font-size:18px;text-align:center;padding:11px;border:3px solid var(--ink);border-radius:14px;font-family:inherit"><div style="display:flex;gap:10px;margin-top:14px"><button id="pwno" class="btn" style="flex:1;padding:11px 0;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:14px;font-weight:900;font-size:15px">取消</button><button id="pwok" class="btn go" style="flex:1;padding:11px 0;font-size:15px">確認</button></div></div>';
   document.body.appendChild(o);var inp=o.querySelector("#pwin");setTimeout(function(){inp.focus()},50);
   function close(){o.remove()}
-  function tryIt(){if(inp.value===HOST_PW){close();ok()}else{o.querySelector("#pwerr").textContent="密碼錯誤，請再試一次";inp.value="";inp.focus()}}
+  function tryIt(){var v=inp.value;if(!v)return;pwHash(v).then(function(h){if(h===HOST_HASH){close();ok()}else{o.querySelector("#pwerr").textContent="密碼錯誤，請再試一次";inp.value="";inp.focus()}},function(){o.querySelector("#pwerr").textContent="此環境無法驗證密碼"})}
   o.querySelector("#pwok").onclick=function(e){e.stopPropagation();SND.play("click");tryIt()};
   o.querySelector("#pwno").onclick=function(e){e.stopPropagation();SND.play("click");close()};
   inp.onkeydown=function(e){if(e.key==="Enter")tryIt()};
   o.addEventListener("click",function(e){e.stopPropagation()});
 }
-var HOST_PW="900610";
+var HOST_SALT="e8d9c8dbf0542f1a74ba8b7c3376c260",HOST_HASH="cb8651878b8591eb805497c98a83fe7d9ceb59581457c266bebeabb6a83c5091",HOST_IT=200000;
+function pwHash(p){var enc=new TextEncoder();function hx(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}function ub(h){return new Uint8Array(h.match(/../g).map(function(x){return parseInt(x,16)}))}return crypto.subtle.importKey("raw",enc.encode(p),"PBKDF2",false,["deriveBits"]).then(function(k){return crypto.subtle.deriveBits({name:"PBKDF2",salt:ub(HOST_SALT),iterations:HOST_IT,hash:"SHA-256"},k,256)}).then(hx)}
 function toast(t){var e=document.createElement("div");e.textContent=t;e.style.cssText="position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--y);color:var(--ink);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);padding:9px 16px;border-radius:14px;font-weight:900;font-size:14px;z-index:99;max-width:90vw;text-align:center";document.body.appendChild(e);setTimeout(function(){e.remove()},2200)}
 function cells(opt){ // opt: me, kick
   var ids=plist();

@@ -1,0 +1,4 @@
+Fonts bundled in this folder (self-hosted copies, SIL Open Font License 1.1):
+- Chiron GoRound TC (c) The Chiron GoRound TC Project Authors (Tamcy) - https://github.com/chiron-fonts/chiron-go-round-tc
+- Noto Sans TC (c) Google Inc. - see LICENSE-NotoSansTC.txt
+- Lilita One (c) The Lilita One Project Authors - see LICENSE-LilitaOne.txt

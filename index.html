@@ -316,11 +316,21 @@ body #sndbtn{top:30px!important}
 .hbox .err{margin-top:-2px}
 .face.fr .term{background:none!important;border:0!important;box-shadow:none!important;color:var(--vi)!important;letter-spacing:.06em;line-height:1.2;padding:0 4px!important;margin:0!important;overflow-wrap:anywhere;word-break:break-word;display:flex;align-items:center;justify-content:center;flex:0 0 auto;text-shadow:none}
 .face.fr{gap:6px}
-.face.fr .ranges{position:absolute!important;bottom:8px;top:auto;left:50%;transform:translate(-50%,50%);width:max-content!important;max-width:calc(100% - 28px);background:none;z-index:2;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:center!important;align-items:center!important;gap:6px!important;padding:0 8px!important;margin:0!important}
+.face.fr .ranges{position:absolute!important;bottom:8px;top:auto;left:50%;transform:translate(-50%,calc(50% - 2.5px));width:max-content!important;max-width:calc(100% - 28px);background:none;z-index:2;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:center!important;align-items:center!important;gap:6px!important;padding:0 8px!important;margin:0!important}
 .face.fr .ranges span{font-size:12px!important;white-space:nowrap;padding:0!important;margin:0!important;min-width:0!important;width:auto!important;flex:none!important;line-height:1.3}
 .face.fr .ranges .sp{font-style:normal;font-size:9px;line-height:1;color:var(--vi);font-weight:900;border:0;background:none;padding:0;margin:0;width:auto;height:auto;box-shadow:none;display:inline-block;flex:none;align-self:center;transform:translateY(0)}
 .face.fr{padding:30px 14px}
 .face.fr .tp{position:absolute;top:8px;left:50%;transform:translate(-50%,-50%);background:none;color:var(--vi);font-size:12px;font-weight:900;letter-spacing:.12em;padding:0 8px;white-space:nowrap;z-index:2}
+.rcf{perspective:900px;cursor:pointer}
+.rcin{position:relative;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.3,.5,1);transform:rotateY(180deg)}
+.rcin.on{transform:rotateY(0deg)}
+.rcfr,.rcb{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.rcfr{transform:translateZ(1px)}
+.rcb{position:absolute;inset:0;transform:rotateY(180deg) translateZ(1px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:3px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);overflow:hidden;color:var(--vi);font-weight:900;background-image:radial-gradient(circle at 18% 12%,rgba(124,92,255,.07),transparent 55%),radial-gradient(circle at 88% 92%,rgba(255,130,200,.08),transparent 50%),linear-gradient(160deg,#fff 0%,#faf7ff 100%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .6  0 0 0 .07 0'/></filter><rect width='120' height='120' filter='url(%23n)'/></svg>")}
+.rcb::before{content:"";position:absolute;inset:5px;border:2px solid var(--vi);border-radius:12px;pointer-events:none}
+.rcb::after{content:"";position:absolute;inset:-30% -60%;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(255,170,225,.16) 45%,rgba(255,255,255,.55) 49%,rgba(140,180,255,.2) 53%,transparent 60%);transform:translateX(-65%);animation:cardsheen 6s ease-in-out infinite}
+.rcb span{font-size:16px;letter-spacing:.08em}
+.rcb small{font-size:11px;font-weight:700;opacity:.75;color:var(--vi)}
 .face{overflow:hidden}
 .face,.face *{-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .face.fr{-webkit-transform:rotateY(0deg) translateZ(1px);transform:rotateY(0deg) translateZ(1px)}
@@ -7243,7 +7253,7 @@ function TSV(){return db.mode==="firebase"?db.TS:{".sv":"timestamp"}}
 
 /* ---------- 狀態 ---------- */
 var G=null,me=null,code=null,isHost=false,unsub=null,gotSnap=false;
-var ui={screen:"boot",name:"",err:"",flip:false,sel:null,hcode:null,jcode:null,sel2:null};
+var ui={rc:true,screen:"boot",name:"",err:"",flip:false,sel:null,hcode:null,jcode:null,sel2:null};
 var ROOM_PARAM=(location.search.match(/[?&]r=(\d{4})/)||[])[1]||null;
 var lastKey="",lastScr="",lastBar="",pend=false,lastCount=0,lastPhase="";
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -7308,6 +7318,10 @@ function termFit(t){
   }
   if(L>4){L=4;S=14}
   return{l:L,s:Math.max(14,S)}}
+var rcT=null,fpT=null;
+function flipSet(on){ui.flip=on;clearTimeout(fpT);if(on)fpT=setTimeout(function(){flipSet(false)},3000);var fi=document.querySelector(".flip .fin");if(fi){fi.classList.toggle("on",on);lastScr=brk(viewOf()[0])}}
+function rcFlip(role){return '<div class="rcf" data-rc="1"><div class="rcin'+(ui.rc?' on':'')+'"><div class="rcfr">'+roleCard(role)+'</div><div class="rcb"><span>點一下查看你的角色</span></div></div></div>'}
+function rcSet(on){ui.rc=on;clearTimeout(rcT);if(on)rcT=setTimeout(function(){rcSet(false)},3000);var e=document.querySelector(".rcin");if(e){e.classList.toggle("on",on);lastScr=brk(viewOf()[0])}}
 function qCard(role){
   var Q=curQ();if(!Q)return"";var f=ui.flip;
   var tf=termFit(Q.t);
@@ -7380,8 +7394,8 @@ function gameScreen(){
   if(ph==="end"){return['<div class="h">遊戲結束！</div><div class="sub">最終排名</div>'+board()+(isHost?"":'<button class="lnk" data-act="leave">離開房間</button>'),isHost?HLB+'<button class="btn gr" data-act="again">再玩一局（回大廳）</button><button class="btn wh sm" data-act="close">關閉房間</button>':""]}
   if(!role&&ph!=="score")return['<div class="h">本回合觀戰中</div><div class="sub">這一回合你沒有被分配到身分，請等下一題。</div>',isHost?hostBar(ph):""];
   var h="",bar=isHost?hostBar(ph):"";
-  if(ph==="role"){h='<div class="sub">'+rd+'</div>'+roleCard(role)+qCard(role)}
-  else if(ph==="speak"){h='<div class="sub">'+rd+'　你是 '+ROLES[role].name+'</div>'+qCard(role)+timerCard(role)+speakers(role)}
+  if(ph==="role"){h='<div class="sub">'+rd+'</div>'+rcFlip(role)+qCard(role)}
+  else if(ph==="speak"){h='<div class="sub">'+rd+'</div>'+qCard(role)+timerCard(role)+speakers(role)}
   else if(ph==="vote"){h=voteView(role,rd)}
   else if(ph==="reveal"){h=revealHtml()}
   else if(ph==="score"){h='<div class="h">目前排名</div>'+board()+(isHost?"":'<div class="bubble">等主持人按「下一題」</div>')}
@@ -7431,7 +7445,7 @@ function paint(){
 function render(){
   if(busy){pend=true;return}
   var k=keyOf();
-  if(k!==lastKey){var first=lastKey==="";lastKey=k;ui.sel=null;if(!first&&ui.screen!=="boot"){swap(function(){paint()},false);return}}
+  if(k!==lastKey){ui.flip=false;clearTimeout(fpT);ui.rc=true;clearTimeout(rcT);rcT=setTimeout(function(){rcSet(false)},3000);var first=lastKey==="";lastKey=k;ui.sel=null;if(!first&&ui.screen!=="boot"){swap(function(){paint()},false);return}}
   paint()}
 function go(s){ui.screen=s;ui.err="";render()}
 
@@ -7479,7 +7493,7 @@ function attach(c){
     if(me&&!P(me)&&ui.screen==="game"){toast("你已被移出房間");leaveLocal();return}
     var n=plist().length;if(G.phase==="lobby"&&n>lastCount&&lastCount>0)window.SND&&SND.play("join");lastCount=n;
     if(ui.screen==="pick"&&G.phase!=="lobby"&&P(me)&&P(me).ch>=0)ui.screen="game";
-    if(G.phase!==lastPhase){ui.flip=false;lastPhase=G.phase}
+    if(G.phase!==lastPhase){ui.flip=false;clearTimeout(fpT);lastPhase=G.phase}
     render()})}
 function onFirstSnap(){
   if(!G){sessClear();ui.err="找不到這個房間，請確認房號。";ui.screen="home";me=null;code=null;render();return}
@@ -7544,11 +7558,12 @@ function leaveRoom(){
 
 document.addEventListener("input",function(e){if(e.target.id==="nm")ui.name=e.target.value;if(e.target.id==="jc")ui.jcode=e.target.value.replace(/\D/g,"")});
 document.addEventListener("click",function(e){
-  var b=e.target.closest("[data-go],[data-act],[data-flip],[data-adj],[data-pick],[data-sel],[data-call],[data-kick],#sndbtn");if(!b)return;
+  var b=e.target.closest("[data-go],[data-act],[data-flip],[data-rc],[data-adj],[data-pick],[data-sel],[data-call],[data-kick],#sndbtn");if(!b)return;
   if(b.id==="sndbtn"){var on=SND.state.on.music||SND.state.on.sfx;if(on){if(SND.state.on.music)SND.toggle("music");if(SND.state.on.sfx)SND.toggle("sfx")}else{if(!SND.state.on.music)SND.toggle("music");if(!SND.state.on.sfx)SND.toggle("sfx")}sndSync();return}
   if(b.classList.contains("off")){SND.play("tap");return}
   if(b.dataset.go!==undefined){SND.play("click");swap(function(){ui.screen=ROOM_PARAM&&!me?"jname":"home";if(ROOM_PARAM)ui.jcode=ROOM_PARAM;lastKey=keyOf();introSkip=true;paint()},false);return}
-  if(b.dataset.flip){SND.play("flip");ui.flip=!ui.flip;var fi=b.querySelector(".fin");if(fi)fi.classList.toggle("on",ui.flip);lastScr=brk(viewOf()[0]);return}
+  if(b.dataset.rc){SND.play("flip");rcSet(!ui.rc);return}
+  if(b.dataset.flip){SND.play("flip");flipSet(!ui.flip);return}
   if(b.dataset.adj){SND.play("tap");var a=b.dataset.adj,d=a.indexOf("+")>0?1:-1;
     if(a.indexOf("rd")===0)db.set("rooms/"+code+"/set/rounds",Math.max(3,Math.min(20,G.set.rounds+d)));else db.set("rooms/"+code+"/set/diff",(G.set.diff+d+4)%4);return}
   if(b.dataset.pick!==undefined){claimChar(+b.dataset.pick);return}

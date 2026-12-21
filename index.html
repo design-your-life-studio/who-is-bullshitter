@@ -7251,6 +7251,18 @@ function fmt(n){var m=Math.floor(n/60),s=n%60;return (m<10?"0":"")+m+":"+(s<10?"
 function clk(s){return s.split("").map(function(c){return "<i"+(c===":"?' class="c"':"")+">"+c+"</i>"}).join("")}
 function qrSvg(url){try{var q=qrcode(0,"M");q.addData(url);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){return '<div style="color:#1a1033;font-weight:900;font-size:14px;padding:30px 4px">請輸入房號加入</div>'}}
 function stp(l,v,k){return '<div class="stp"><div class="sl">'+l+'</div><div class="sr"><button data-adj="'+k+'-1">&minus;</button><b>'+v+'</b><button data-adj="'+k+'+1">+</button></div></div>'}
+function askPw(ok){
+  var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:200;background:rgba(20,8,60,.72);display:flex;align-items:center;justify-content:center;padding:24px";
+  o.innerHTML='<div style="width:100%;max-width:320px;background:#fff6dc;border:4px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:20px 18px;text-align:center;font-family:inherit"><div style="font-weight:900;font-size:18px;color:var(--ink)">主持人密碼</div><div id="pwerr" style="min-height:20px;margin:6px 0;font-size:13px;font-weight:700;color:#d6336c"></div><input id="pwin" type="password" inputmode="numeric" autocomplete="off" placeholder="請輸入密碼" style="width:100%;box-sizing:border-box;font-size:18px;text-align:center;padding:11px;border:3px solid var(--ink);border-radius:14px;font-family:inherit"><div style="display:flex;gap:10px;margin-top:14px"><button id="pwno" class="btn" style="flex:1;padding:11px 0;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:14px;font-weight:900;font-size:15px">取消</button><button id="pwok" class="btn go" style="flex:1;padding:11px 0;font-size:15px">確認</button></div></div>';
+  document.body.appendChild(o);var inp=o.querySelector("#pwin");setTimeout(function(){inp.focus()},50);
+  function close(){o.remove()}
+  function tryIt(){if(inp.value===HOST_PW){close();ok()}else{o.querySelector("#pwerr").textContent="密碼錯誤，請再試一次";inp.value="";inp.focus()}}
+  o.querySelector("#pwok").onclick=function(e){e.stopPropagation();SND.play("click");tryIt()};
+  o.querySelector("#pwno").onclick=function(e){e.stopPropagation();SND.play("click");close()};
+  inp.onkeydown=function(e){if(e.key==="Enter")tryIt()};
+  o.addEventListener("click",function(e){e.stopPropagation()});
+}
+var HOST_PW="900610";
 function toast(t){var e=document.createElement("div");e.textContent=t;e.style.cssText="position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--y);color:var(--ink);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);padding:9px 16px;border-radius:14px;font-weight:900;font-size:14px;z-index:99;max-width:90vw;text-align:center";document.body.appendChild(e);setTimeout(function(){e.remove()},2200)}
 function cells(opt){ // opt: me, kick
   var ids=plist();
@@ -7511,8 +7523,8 @@ document.addEventListener("click",function(e){
   if(b.dataset.kick){var id=b.dataset.kick,p=P(id);if(!p)return;var up={};up["rooms/"+code+"/players/"+id]=null;if(p.ch>=0)up["rooms/"+code+"/chars/"+p.ch]=null;SND.play("click");db.update(up);return}
   var act=b.dataset.act;if(!act)return;SND.play("click");
   if(act==="home"){ui.err="";go("home")}
-  else if(act==="host"){
-    genCode().then(function(c){ui.hcode=c;ui.name=ui.name||"";go("hname")},function(){ui.err="建立房間失敗，請再試一次。";render()})}
+  else if(act==="host"){askPw(function(){
+    genCode().then(function(c){ui.hcode=c;ui.name=ui.name||"";go("hname")},function(){ui.err="建立房間失敗，請再試一次。";render()})})}
   else if(act==="joinGo"){
     var c=(ui.jcode||"").trim();if(!/^\d{4}$/.test(c)){ui.err="請輸入 4 位數房號";render();return}
     db.get("rooms/"+c).then(function(v){if(!v){ui.err="找不到房號 "+c;render();return}ui.jcode=c;go("jname")})}

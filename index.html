@@ -7643,6 +7643,13 @@ document.addEventListener("click",function(e){
 /* 首頁：點一下畫面，三個角色立刻輪轉一格 */
 document.addEventListener("click",function(e){var t=e.target;if(!t.closest||!t.closest(".home"))return;if(t.closest("button,input,a,[data-act],[data-go]"))return;if(window.homeNext){homeNext();homeRestart();SND.play("pop")}});
 
+/* 螢幕恆亮：Screen Wake Lock（需使用者點擊後啟用；切回分頁時自動重新取得） */
+var wlk=null;
+function wlReq(){try{if(!navigator.wakeLock||document.visibilityState!=="visible"||wlk)return;
+  navigator.wakeLock.request("screen").then(function(l){wlk=l;l.addEventListener("release",function(){wlk=null})}).catch(function(){})}catch(e){}}
+["click","touchend"].forEach(function(ev){document.addEventListener(ev,wlReq,{passive:true})});
+document.addEventListener("visibilitychange",wlReq);
+
 </script>
 </body>
 </html>

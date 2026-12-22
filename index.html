@@ -303,6 +303,10 @@ body #sndbtn{top:5px!important}
 #sndbtn{top:5px!important;right:12px!important;width:28px!important;height:28px!important}
 #sndbtn svg{width:17px!important;height:17px!important}
 .sub.rd{position:relative;top:5px}
+.face.bk .ans .cl{display:block;text-wrap:balance}
+@media(min-width:521px) and (min-height:791px){body #sndbtn{right:calc(50vw - 158px)!important;top:calc((100dvh - 740px)/2 + 15px)!important}}
+@media(min-width:521px) and (max-height:790px){body #sndbtn{right:calc(50vw - 158px)!important;top:27px!important}}
+.sub + .qr{margin-top:36px!important}
 .intro .bars{right:52px!important;top:17px!important}
 .wipe{overflow:hidden}
 .wipe i{border:0!important;box-shadow:none!important;flex:1 1 0;min-width:0;margin-left:-1px}
@@ -7311,18 +7315,41 @@ function gapW(r){
   var w=0;r.forEach(function(t){for(var i=0;i<t.length;i++){w+=t.charCodeAt(i)<128?7.5:12}});
   return Math.round(w+(r.length-1)*21+22)}
 function termFit(t){
-  var w=0;for(var i=0;i<t.length;i++){var c=t.charCodeAt(i);w+=c<128?(c===32?0.35:0.74):1}
-  var W=158,L,S;
-  for(L=1;L<=4;L++){
-    var per=Math.ceil(w/L)+(L>1?0.6:0);
-    S=Math.floor(W/(per*1.08));
-    var cap=L===1?40:(L===2?34:(L===3?28:22));
-    S=Math.min(cap,S);
-    var minS=L===1?30:(L===2?22:(L===3?18:14));
-    if(S>=minS)break;
-  }
-  if(L>4){L=4;S=14}
-  return{l:L,s:Math.max(14,S)}}
+  /* 題目換行：每行至少 2 字、盡量在詞的邊界斷行、行寬平均 */
+  var toks=[],cur="",starts={};
+  function pushCur(){if(cur){toks.push({s:cur,w:cur.split("").reduce(function(a,c){return a+(c.charCodeAt(0)<128?0.74:1)},0),u:cur.length>1?2:1,at:starts.cur});cur=""}}
+  for(var i=0;i<t.length;i++){var ch=t.charAt(i),c=t.charCodeAt(i);
+    if(ch===" "){pushCur();toks.push({s:" ",w:0.35,u:0,sp:1,at:i});continue}
+    if(c<128){if(!cur)starts.cur=i;cur+=ch}
+    else{pushCur();toks.push({s:ch,w:1,u:1,at:i})}}
+  pushCur();
+  var wb={};try{var sg=new Intl.Segmenter("zh",{granularity:"word"});Array.from(sg.segment(t)).forEach(function(x){wb[x.index]=1})}catch(e){for(var k=0;k<=t.length;k++)wb[k]=1}
+  var n=toks.length,tot=toks.reduce(function(a,x){return a+x.w},0),W=158;
+  var CAP=[0,40,34,28,22],MIN=[0,30,22,18,14],closeP="，。、；：？！）」』〉》】,.;:?!)";
+  function segW(i,j){var w=0,u=0;for(var k=i;k<j;k++){w+=toks[k].w;u+=toks[k].u}return{w:w,u:u,t:toks.slice(i,j).map(function(x){return x.s}).join("").replace(/^ +| +$/g,"")}}
+  function split(L){
+    var target=tot/L,INF=1e9,dp=[],bk=[];
+    for(var a=0;a<=L;a++){dp.push([]);bk.push([]);for(var b=0;b<=n;b++){dp[a].push(INF);bk[a].push(-1)}}
+    dp[0][0]=0;
+    for(var l=1;l<=L;l++)for(var j=1;j<=n;j++)for(var i2=l-1;i2<j;i2++){
+      if(dp[l-1][i2]>=INF)continue;var sg2=segW(i2,j);
+      if(sg2.t.replace(/ /g,"").length<2&&t.length>=2*L)continue;
+      var cost=Math.pow(sg2.w-target,2);
+      if(i2>0&&!wb[toks[i2].at]&&!toks[i2-1].sp&&!toks[i2].sp)cost+=40;
+      if(i2>0&&closeP.indexOf(toks[i2].s)>=0)cost+=500;
+      var v=dp[l-1][i2]+cost;if(v<dp[l][j]){dp[l][j]=v;bk[l][j]=i2}}
+    if(dp[L][n]>=INF)return null;
+    var cuts=[],j2=n;for(var l2=L;l2>=1;l2--){var i3=bk[l2][j2];cuts.unshift([i3,j2]);j2=i3}
+    return cuts.map(function(c){return segW(c[0],c[1])})}
+  var best=null;
+  for(var L=1;L<=4;L++){
+    var ls=L===1?[segW(0,n)]:split(L);if(!ls)continue;
+    var mw=Math.max.apply(null,ls.map(function(x){return x.w}));
+    var S=Math.min(CAP[L],Math.floor(W/(mw*1.08)));
+    best={l:L,s:Math.max(14,S),lines:ls.map(function(x){return x.t})};
+    if(S>=MIN[L]){best.ok=1;break}}
+  if(!best||!best.ok){/* 超長英文單字：退回自動折行 */var w2=tot,L2,S2;for(L2=1;L2<=4;L2++){var per=Math.ceil(w2/L2)+(L2>1?0.6:0);S2=Math.min(CAP[L2],Math.floor(W/(per*1.08)));if(S2>=MIN[L2])break}if(L2>4){L2=4;S2=14}best={l:L2,s:Math.max(14,S2),lines:[t],wrap:1}}
+  return best}
 var rcT=null,fpT=null;
 function flipSet(on){ui.flip=on;clearTimeout(fpT);if(on)fpT=setTimeout(function(){flipSet(false)},3000);var fi=document.querySelector(".flip .fin");if(fi){fi.classList.toggle("on",on);lastScr=brk(viewOf()[0])}}
 function rcFlip(role){return '<div class="rcf" data-rc="1"><div class="rcin'+(ui.rc?' on':'')+'"><div class="rcfr">'+roleCard(role)+'</div><div class="rcb"><span>點一下查看你的角色</span></div></div></div>'}
@@ -7330,11 +7357,11 @@ function rcSet(on){ui.rc=on;clearTimeout(rcT);if(on)rcT=setTimeout(function(){rc
 function qCard(role){
   var Q=curQ();if(!Q)return"";var f=ui.flip;
   var tf=termFit(Q.t);
-  var front='<div class="face fr l'+tf.l+'" style="--gb:'+gapW(Q.r)+'px"><span class="tp">本題題目</span><div class="ranges">'+Q.r.map(function(r){return '<span>'+esc(r)+'</span>'}).join('<em class="sp">✦</em>')+'</div><div class="term" style="font-size:'+tf.s+'px">'+esc(Q.t)+'</div></div>';
+  var front='<div class="face fr l'+tf.l+'" style="--gb:'+gapW(Q.r)+'px"><span class="tp">本題題目</span><div class="ranges">'+Q.r.map(function(r){return '<span>'+esc(r)+'</span>'}).join('<em class="sp">✦</em>')+'</div><div class="term" style="font-size:'+tf.s+'px;'+(tf.wrap?'':'white-space:nowrap')+'">'+tf.lines.map(esc).join('<br>')+'</div></div>';
   var back={
-   tt:'<div class="face bk tt"><span class="tg">正確答案(僅你可見)</span><div class="hd">'+esc(Q.r[Q.ok])+'</div><div class="ans">解釋：<br>'+esc(Q.a).replace(/，/g,'，<br>')+'</div></div>',
-   bs:'<div class="face bk bs"><span class="tg">給 Bullshitter</span><div class="hd">請絞盡腦汁<br>瞎掰吧！</div><div class="ans">你不知道正確答案，<br>編得越像真的越好。</div></div>',
-   th:'<div class="face bk th"><span class="tg">給 Thinker</span><div class="hd">你不知道答案</div><div class="ans">仔細聽每個人的說法，<br>找出誰是Truthteller。</div></div>'
+   tt:'<div class="face bk tt"><div class="hd">'+esc(Q.r[Q.ok])+'</div><div class="ans"><span class="cl ex">【 解釋 】</span>'+esc(Q.a).replace(/[^，、；：？！。]+[，、；：？！。]?|[，、；：？！。]/g,'<span class="cl">$&</span>')+'</div></div>',
+   bs:'<div class="face bk bs"><div class="hd">請絞盡腦汁<br>瞎掰吧！</div><div class="ans">你不知道正確答案，<br>編得越像真的越好。</div></div>',
+   th:'<div class="face bk th"><div class="hd">你不知道答案</div><div class="ans">仔細聽每個人的說法，<br>找出誰是Truthteller。</div></div>'
   }[role]||"";
   return '<div class="flip" data-flip="1"><div class="fin'+(f?' on':'')+'">'+front+back+'</div></div>'}
 function elapsed(){return G&&G.spk&&G.spk.cur&&G.spk.t0?Math.max(0,Math.floor((db.now()-G.spk.t0)/1000)):0}

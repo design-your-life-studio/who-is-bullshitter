@@ -287,6 +287,7 @@ img,svg,canvas{-webkit-user-drag:none;user-drag:none}
 @media (min-width:521px) and (max-height:790px){.phone{height:calc(100dvh - 24px)}}
 @media (max-width:520px){.phone{position:fixed;inset:0;width:100%;height:100%;border:0;border-radius:0;box-shadow:none}}
 .hostbar{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.hostbar.cmp{padding-top:6px;padding-bottom:max(8px,env(safe-area-inset-bottom));gap:6px}.hostbar.cmp .lbl{display:none}.hostbar.cmp .btn{padding:8px;font-size:15px;border-radius:12px;box-shadow:0 3px 0 #000}.hostbar.cmp .btn.sm{padding:6px;font-size:13px}
 .btn.off{opacity:.45}
 .lnk{background:none;color:#e4dbff;text-decoration:underline;font-size:13px;padding:6px;align-self:center}
 .err{color:var(--y);font-weight:900;font-size:13px;text-align:center}
@@ -7507,7 +7508,7 @@ function paint(){
   var v=viewOf();v[0]=brk(v[0]);var scr=document.getElementById("scr"),bar=document.getElementById("hostBar");
   if(v[0]!==lastScr){var top=scr.scrollTop;scr.innerHTML=v[0];lastScr=v[0];if(!/class="(intro|home)"/.test(v[0]))scr.scrollTop=top}
   if(v[1]!==lastBar){bar.innerHTML=v[1];lastBar=v[1]}
-  bar.style.display=v[1]?"":"none";var oh=ui.screen==="intro"||ui.screen==="home"||ui.screen==="boot";scr.classList.toggle("noscroll",oh);document.body.classList.toggle("onhome",oh);
+  bar.style.display=v[1]?"":"none";bar.classList.toggle("cmp",!!(G&&ui.screen==="game"&&G.phase==="role"));var oh=ui.screen==="intro"||ui.screen==="home"||ui.screen==="boot";scr.classList.toggle("noscroll",oh);document.body.classList.toggle("onhome",oh);
   fitTerms();sndSync()}
 function render(){
   if(busy){pend=true;return}

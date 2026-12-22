@@ -7175,11 +7175,11 @@ function introView(){
   var K=function(k){return 'style="--k:'+k+'"'};
   var rows=[["t","tt","Truthteller","知道正確答案的老實人"],["b","bs","Bullshitter","絞盡腦汁亂掰答案"],["h","th","Thinker","負責識破誰在說謊"]].map(function(r,i){return '<div class="ri '+r[0]+'" style="animation-delay:'+(3.3+i*.35)+'s"><div class="ic">'+ICON[r[1]].replace('data-role=','data-still="1" data-role=')+'</div><div><b>'+r[2]+'</b><span>'+r[3]+'</span></div></div>'}).join("");
   if(!window.introSet||Date.now()-window.introAt>400){var pool=[];for(var q=0;q<20;q++)pool.push(q);for(var z=pool.length-1;z>0;z--){var y=Math.floor(Math.random()*(z+1)),tmp=pool[z];pool[z]=pool[y];pool[y]=tmp}window.introSet=pool.slice(0,6)}window.introAt=Date.now();var ring=window.introSet.map(function(i){return '<div class="av2">'+chSvg(i)+'</div>'}).join("");
-  return '<div class="intro"><div class="bars"><i '+K(0)+'></i><i '+K(1)+'></i><i '+K(2)+'></i><i '+K(3)+'></i></div><button class="skip" data-go="-1">略過 &#9656;</button><div class="snd-hint">♪ 輕觸畫面開啟聲音</div>'
+  return '<div class="intro"><div class="bars"><i '+K(0)+'></i><i '+K(1)+'></i><i '+K(2)+'></i></div><button class="skip" data-go="-1">略過 &#9656;</button><div class="snd-hint">♪ 輕觸畫面開啟聲音</div>'
    +'<div class="sc" '+K(0)+'><div class="qc">題目</div><div class="cap">每一回合<br>都有一道奇怪的題目<small>答案只有一個人知道</small></div></div>'
    +'<div class="sc" '+K(1)+'><div class="cap" style="margin-bottom:2px">三種身分<small>每回合隨機分配，不能讓人看穿</small></div><div class="rl">'+rows+'</div></div>'
    +'<div class="sc" '+K(2)+'><div class="ring">'+ring+'</div><div class="cap">輪流發言<small>有人說真話，有人認真瞎掰</small></div></div>'
-   +'<div class="sc last" '+K(3)+'><div class="tt1"><small>WHO IS</small>BULLSHITTER</div><div class="cap" style="font-size:26px;letter-spacing:8px;padding-left:8px">誰是瞎掰王</div></div><div class="flash"></div></div>'
+   +'<div class="flash"></div></div>'
 }
 function homeView(){
   var bg=window.HOME3D?'<canvas class="home3d" width="510" height="1044"></canvas>':'<div class="fbk">'+["th","tt","bs"].map(function(k){return '<div>'+ICON[k]+'</div>'}).join("")+'</div>';
@@ -7624,7 +7624,7 @@ setInterval(function(){var t=document.getElementById("tm");if(t&&G&&G.spk&&G.spk
 var introSkip=false,introTm=null;
 function startIntro(){
   ui.screen="intro";lastKey="";render();
-  clearTimeout(introTm);introTm=setTimeout(function(){if(ui.screen==="intro"&&!introSkip){swap(function(){ui.screen=ROOM_PARAM&&!me?"jname":"home";if(ROOM_PARAM)ui.jcode=ROOM_PARAM;lastKey=keyOf();paint()},false)}},12600)}
+  clearTimeout(introTm);introTm=setTimeout(function(){if(ui.screen==="intro"&&!introSkip){swap(function(){ui.screen=ROOM_PARAM&&!me?"jname":"home";if(ROOM_PARAM)ui.jcode=ROOM_PARAM;lastKey=keyOf();paint()},false)}},9500)}
 
 /* ---------- 啟動 ---------- */
 db.init().then(function(){

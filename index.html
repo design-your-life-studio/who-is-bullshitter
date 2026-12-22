@@ -295,12 +295,15 @@ img,svg,canvas{-webkit-user-drag:none;user-drag:none}
 .kick{position:absolute;top:-6px;right:4px;z-index:3;width:24px;height:24px;border-radius:50%;background:var(--pk);color:#fff;border:2px solid var(--ink);font-size:15px;font-weight:900;line-height:18px;padding:0}
 .pcell[data-sel]{cursor:pointer}
 .pill.g{background:var(--gr)}
-body #sndbtn{top:30px!important}
+body #sndbtn{top:5px!important}
 #sndbtn{display:flex;align-items:center;justify-content:center;padding:0;position:fixed;top:10px;right:10px;z-index:60;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);box-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-size:18px;font-weight:900;line-height:1}
 #sndbtn.off{opacity:.55;background:rgba(255,255,255,.1)}
 #testbanner{pointer-events:none;display:none;position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--pk);color:#fff;font-weight:900;font-size:12px;text-align:center;padding:4px 8px}
 .snd-hint{display:none!important}
-#sndbtn{top:34px!important}
+#sndbtn{top:5px!important;right:12px!important;width:28px!important;height:28px!important}
+#sndbtn svg{width:17px!important;height:17px!important}
+.sub.rd{position:relative;top:5px}
+.intro .bars{right:52px!important;top:17px!important}
 .wipe{overflow:hidden}
 .wipe i{border:0!important;box-shadow:none!important;flex:1 1 0;min-width:0;margin-left:-1px}
 .wipe i:first-child{margin-left:0}
@@ -7396,8 +7399,8 @@ function gameScreen(){
   if(ph==="end"){return['<div class="h">遊戲結束！</div><div class="sub">最終排名</div>'+board()+(isHost?"":'<button class="lnk" data-act="leave">離開房間</button>'),isHost?HLB+'<button class="btn gr" data-act="again">再玩一局（回大廳）</button><button class="btn wh sm" data-act="close">關閉房間</button>':""]}
   if(!role&&ph!=="score")return['<div class="h">本回合觀戰中</div><div class="sub">這一回合你沒有被分配到身分，請等下一題。</div>',isHost?hostBar(ph):""];
   var h="",bar=isHost?hostBar(ph):"";
-  if(ph==="role"){h='<div class="sub">'+rd+'</div>'+rcFlip(role)+qCard(role)}
-  else if(ph==="speak"){h='<div class="sub">'+rd+'</div>'+qCard(role)+timerCard(role)+speakers(role)}
+  if(ph==="role"){h='<div class="sub rd">'+rd+'</div>'+rcFlip(role)+qCard(role)}
+  else if(ph==="speak"){h='<div class="sub rd">'+rd+'</div>'+qCard(role)+timerCard(role)+speakers(role)}
   else if(ph==="vote"){h=voteView(role,rd)}
   else if(ph==="reveal"){h=revealHtml()}
   else if(ph==="score"){h='<div class="h">目前排名</div>'+board()+(isHost?"":'<div class="bubble">等主持人按「下一題」</div>')}

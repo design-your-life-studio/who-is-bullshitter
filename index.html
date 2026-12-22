@@ -303,6 +303,7 @@ body #sndbtn{top:5px!important}
 #sndbtn{top:5px!important;right:12px!important;width:28px!important;height:28px!important}
 #sndbtn svg{width:17px!important;height:17px!important}
 .sub.rd{position:relative;top:5px}
+.tgl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border-radius:16px;padding:12px 14px;margin:10px 0;box-shadow:0 2px 0 rgba(90,60,170,.12);cursor:pointer;-webkit-tap-highlight-color:transparent}.tgl input{position:absolute;opacity:0;width:0;height:0}.tgl i{position:relative;flex:none;width:46px;height:26px;border-radius:13px;background:#d8d0ee;transition:background .2s}.tgl i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}.tgl input:checked+i{background:var(--vi,#6d4aff)}.tgl input:checked+i::after{transform:translateX(20px)}.tgl span{font-weight:900;color:var(--ink);font-size:15px}.tgl small{flex-basis:100%;color:#6a5a8c;font-size:12px;font-weight:600;margin-left:56px;margin-top:-6px}
 .face.bk .ans .cl{display:block;text-wrap:balance}
 @media(min-width:521px) and (min-height:791px){body #sndbtn{right:calc(50vw - 158px)!important;top:calc((100dvh - 740px)/2 + 15px)!important}}
 @media(min-width:521px) and (max-height:790px){body #sndbtn{right:calc(50vw - 158px)!important;top:27px!important}}
@@ -7416,10 +7417,27 @@ function homeScreen(){
    '<div class="jrow"><input id="jc" class="inp" inputmode="numeric" maxlength="4" placeholder="輸入房號加入" value="'+esc(ui.jcode||"")+'"><button class="btn wh" data-act="joinGo">加入</button></div>'+
    (ui.err?'<div class="err">'+esc(ui.err)+'</div>':'')+'</div>');
   return h}
+function tglHtml(on){return '<label class="tgl"><input type="checkbox" id="obs"'+(on?' checked':'')+'><i></i><span>只當主持人</span><small>不下場玩，用上帝視角看整場</small></label>'}
+function obsMode(){return !!(isHost&&G&&G.obs&&!P(me))}
+function godSet(on){ui.god=on;clearTimeout(ui.godT);if(on)ui.godT=setTimeout(function(){godSet(false)},3000);lastScr="";render()}
+var RN={th:"Thinker",tt:"Truthteller",bs:"Bullshitter"};
+function godList(){
+  var roles=G.roles||{},ids=plist(),th=roleOf("th")[0],v=G.vote||{},acc=G.acc||{},ph=G.phase;
+  if(!ui.god)return '<button class="btn wh sm" data-act="god">點一下查看全員身分與指認（3 秒）</button>';
+  return '<div class="sub" style="margin:8px 0 6px;text-align:center">全員身分（上帝視角）</div>'+ids.map(function(id){var r=roles[id];
+    var ex="";if(ph==="vote"){if(id===th)ex=v.pick?"　指認："+pn(v.pick):"　尚未指認";else if(acc[id])ex="　公三小→"+pn(acc[id])}
+    return '<div class="sp '+(r==="tt"?"now":"")+'">'+avp(id,"sm")+'<span class="n">'+pn(id)+'</span><span class="st">'+RN[r]+ex+'</span></div>'}).join("")}
+function godView(ph,rd){
+  if(ph==="role")return '<div class="sub rd">'+rd+'</div>'+qCard("tt")+'<div class="sub" style="text-align:center;margin:6px 0">點題目卡可看正確解釋（3 秒）</div>'+godList();
+  if(ph==="speak")return '<div class="sub rd">'+rd+'</div>'+qCard("tt")+timerCard("")+godList()+speakers("");
+  if(ph==="vote"){var acc=G.acc||{},v=G.vote||{};return '<div class="sub rd">'+rd+'</div><div class="h">指認進行中</div><div class="card"><div class="sub">Thinker '+pn(roleOf("th")[0])+'：'+(v.pick?'已送出指認':'思考中…')+'<br>已收到 '+Object.keys(acc).length+' 張公三小</div></div>'+godList()}
+  if(ph==="reveal")return revealHtml();
+  if(ph==="score")return '<div class="h">目前排名</div>'+board();
+  return ""}
 function hostNameScreen(){
   return '<div class="h">建立房間</div><div class="sub">請玩家用手機相機掃描下面的 QR code 加入，或在首頁輸入房號。</div><div class="qr">'+qrSvg(joinUrl(ui.hcode))+'</div><div class="room">房號<b>'+ui.hcode+'</b></div>'+
-   '<div class="card"><div class="sub" style="margin-bottom:6px;text-align:center">你的玩家暱稱</div><input class="inp" id="nm" maxlength="8" placeholder="最多 8 個字" value="'+esc(ui.name)+'"></div>'+
-   (ui.err?'<div class="err">'+esc(ui.err)+'</div>':'')+'<button class="btn" data-act="hnext">確認暱稱 ▸ 下一步選擇角色</button><button class="lnk" data-act="home">返回首頁</button>'}
+   tglHtml(ui.obs)+(ui.obs?'':'<div class="card"><div class="sub" style="margin-bottom:6px;text-align:center">你的玩家暱稱</div><input class="inp" id="nm" maxlength="8" placeholder="最多 8 個字" value="'+esc(ui.name)+'"></div>')+
+   (ui.err?'<div class="err">'+esc(ui.err)+'</div>':'')+'<button class="btn" data-act="hnext">'+(ui.obs?'進入房間（只當主持人）':'確認暱稱 ▸ 下一步選擇角色')+'</button><button class="lnk" data-act="home">返回首頁</button>'}
 function joinNameScreen(){
   return '<div class="room" style="margin:4px 0 2px">房號<b>'+ui.jcode+'</b></div><div class="card"><div class="sub" style="margin-bottom:6px;text-align:center">輸入你的暱稱</div><input class="inp" id="nm" maxlength="8" placeholder="最多 8 個字" value="'+esc(ui.name)+'"></div>'+
    (ui.err?'<div class="err">'+esc(ui.err)+'</div>':'')+'<button class="btn" data-act="jnext">確認暱稱 ▸ 下一步選擇角色</button><button class="lnk" data-act="home">返回首頁</button>'}
@@ -7430,7 +7448,7 @@ function pickScreen(){
 function lobbyScreen(){
   var n=plist().length,h='<div class="h">等候大廳 <span class="pill y">'+n+' 人</span></div>';
   if(isHost){
-    h+='<div class="sub">最多 20 人。至少 3 人才能開始。右上角的叉叉可以移除玩家。</div>'+cells({kick:true})+
+    h+='<div class="sub">最多 20 人。至少 3 位玩家才能開始。右上角的叉叉可以移除玩家。</div>'+cells({kick:true})+tglHtml(G.obs)+
       '<div class="card" style="display:flex;align-items:center;gap:12px"><div class="qr" style="width:104px;height:104px;padding:6px;margin:0;box-shadow:none;flex:none">'+qrSvg(joinUrl(code))+'</div><div style="flex:1;color:var(--ink);font-weight:900;font-size:13px;line-height:1.6">晚到的人掃這個也能加入<br><span style="font-size:26px;letter-spacing:3px">'+code+'</span></div></div>'+
       '<div class="row">'+stp("回合數",G.set.rounds,"rd")+stp("難度",DIFF[G.set.diff],"df")+'</div>'}
   else{h+='<div class="sub">等主持人開始遊戲…</div>'+cells()+'<div class="room">房號<b style="font-size:26px">'+code+'</b></div><div class="bubble">目前 '+n+' 人在房間。</div><button class="lnk" data-act="leave">離開房間</button>'}
@@ -7440,6 +7458,7 @@ function gameScreen(){
   if(ph==="lobby")return[lobbyScreen(),isHost?HLB+'<button class="btn gr'+(plist().length<3?' off':'')+'" data-act="start">'+(plist().length<3?'至少要 3 位玩家':'開始遊戲！隨機分配角色')+'</button><button class="lnk" data-act="close">關閉房間，回首頁</button>':""];
   var total=G.set.rounds,rd='第 '+G.round+' 題／共 '+total+' 題';
   if(ph==="end"){return['<div class="h">遊戲結束！</div><div class="sub">最終排名</div>'+board()+(isHost?"":'<button class="lnk" data-act="leave">離開房間</button>'),isHost?HLB+'<button class="btn gr" data-act="again">再玩一局（回大廳）</button><button class="btn wh sm" data-act="close">關閉房間</button>':""]}
+  if(obsMode())return[godView(ph,rd),hostBar(ph)];
   if(!role&&ph!=="score")return['<div class="h">本回合觀戰中</div><div class="sub">這一回合你沒有被分配到身分，請等下一題。</div>',isHost?hostBar(ph):""];
   var h="",bar=isHost?hostBar(ph):"";
   if(ph==="role"){h='<div class="sub rd">'+rd+'</div>'+rcFlip(role)+qCard(role)}
@@ -7493,7 +7512,7 @@ function paint(){
 function render(){
   if(busy){pend=true;return}
   var k=keyOf();
-  if(k!==lastKey){ui.flip=false;clearTimeout(fpT);ui.rc=true;clearTimeout(rcT);rcT=setTimeout(function(){rcSet(false)},3000);var first=lastKey==="";lastKey=k;ui.sel=null;if(!first&&ui.screen!=="boot"){swap(function(){paint()},false);return}}
+  if(k!==lastKey){ui.flip=false;ui.god=false;clearTimeout(ui.godT);clearTimeout(fpT);ui.rc=true;clearTimeout(rcT);rcT=setTimeout(function(){rcSet(false)},3000);var first=lastKey==="";lastKey=k;ui.sel=null;if(!first&&ui.screen!=="boot"){swap(function(){paint()},false);return}}
   paint()}
 function go(s){ui.screen=s;ui.err="";render()}
 
@@ -7538,7 +7557,7 @@ function attach(c){
     isHost=G.host===me;
     if(G.set==null)G.set={rounds:6,diff:0};
     if(!gotSnap){gotSnap=true;onFirstSnap();return}
-    if(me&&!P(me)&&ui.screen==="game"){toast("你已被移出房間");leaveLocal();return}
+    if(me&&!P(me)&&ui.screen==="game"&&!(isHost&&G.obs)){toast("你已被移出房間");leaveLocal();return}
     var n=plist().length;if(G.phase==="lobby"&&n>lastCount&&lastCount>0)window.SND&&SND.play("join");lastCount=n;
     if(ui.screen==="pick"&&G.phase!=="lobby"&&P(me)&&P(me).ch>=0)ui.screen="game";
     if(G.phase!==lastPhase){ui.flip=false;clearTimeout(fpT);lastPhase=G.phase}
@@ -7547,6 +7566,7 @@ function onFirstSnap(){
   if(!G){sessClear();ui.err="找不到這個房間，請確認房號。";ui.screen="home";me=null;code=null;render();return}
   isHost=G.host===me;lastCount=plist().length;lastPhase=G.phase;
   if(me&&P(me)){ui.screen=(P(me).ch>=0)?"game":"pick"}
+  else if(me&&isHost&&G.obs){ui.screen="game"}
   else{sessClear();me=null;ui.screen="home";ui.err="這個房間已不認得你，請重新加入。"}
   render()}
 function leaveLocal(){
@@ -7604,6 +7624,16 @@ function leaveRoom(){
   var up={},p=P(me);if(p){up["rooms/"+code+"/players/"+me]=null;if(p.ch>=0)up["rooms/"+code+"/chars/"+p.ch]=null}
   db.update(up).then(leaveLocal,leaveLocal)}
 
+document.addEventListener("change",function(e){
+  if(e.target.id!=="obs")return;var on=e.target.checked;
+  if(ui.screen==="hname"){ui.obs=on;lastScr="";render();return}
+  if(!G||!isHost||G.phase!=="lobby")return;
+  var base="rooms/"+code+"/",up={};
+  if(on){var p=P(me);if(p){up[base+"hn"]=p.n;up[base+"players/"+me]=null;if(p.ch>=0)up[base+"chars/"+p.ch]=null}up[base+"obs"]=true;SND.play("click");db.update(up)}
+  else{var nm=G.hn||"";if(!nm){nm=(prompt("請輸入你的玩家暱稱（最多 8 個字）")||"").trim().slice(0,8)}
+    if(!nm){lastScr="";render();return}
+    ui.name=nm;up[base+"obs"]=false;up[base+"players/"+me]=newPlayer();SND.play("click");db.update(up).then(function(){ui.screen="pick";lastScr="";render()})}
+});
 document.addEventListener("input",function(e){if(e.target.id==="nm")ui.name=e.target.value;if(e.target.id==="jc")ui.jcode=e.target.value.replace(/\D/g,"")});
 document.addEventListener("click",function(e){
   var b=e.target.closest("[data-go],[data-act],[data-flip],[data-rc],[data-adj],[data-pick],[data-sel],[data-call],[data-kick],#sndbtn");if(!b)return;
@@ -7619,18 +7649,26 @@ document.addEventListener("click",function(e){
   if(b.dataset.call){SND.play("click");callSpeaker(b.dataset.call);return}
   if(b.dataset.kick){var id=b.dataset.kick,p=P(id);if(!p)return;var up={};up["rooms/"+code+"/players/"+id]=null;if(p.ch>=0)up["rooms/"+code+"/chars/"+p.ch]=null;SND.play("click");db.update(up);return}
   var act=b.dataset.act;if(!act)return;SND.play("click");
-  if(act==="home"){ui.err="";go("home")}
+  if(act==="home"){ui.err="";if(ui.screen==="hname"&&ui.hpid&&ui.hcode&&!me){db.remove("rooms/"+ui.hcode);ui.hpid=null;ui.hcode=null}go("home")}
   else if(act==="host"){askPw(function(){
-    genCode().then(function(c){ui.hcode=c;ui.name=ui.name||"";go("hname")},function(){ui.err="建立房間失敗，請再試一次。";render()})})}
+    genCode().then(function(c){
+      var pid=rid();
+      db.txn("rooms/"+c+"/host",function(cur){return cur==null?pid:undefined}).then(function(r){
+        if(!r.ok){ui.err="建立房間失敗，請再試一次。";render();return}
+        var up={},base="rooms/"+c+"/";up[base+"created"]=TSV();up[base+"phase"]="lobby";up[base+"round"]=0;up[base+"set"]={rounds:6,diff:0};
+        db.update(up).then(function(){ui.hcode=c;ui.hpid=pid;ui.name=ui.name||"";go("hname")})})},function(){ui.err="建立房間失敗，請再試一次。";render()})})}
   else if(act==="joinGo"){
     var c=(ui.jcode||"").trim();if(!/^\d{4}$/.test(c)){ui.err="請輸入 4 位數房號";render();return}
     db.get("rooms/"+c).then(function(v){if(!v){ui.err="找不到房號 "+c;render();return}ui.jcode=c;go("jname")})}
   else if(act==="hnext"){
-    var nm=ui.name.trim();if(!nm){ui.err="請輸入暱稱";render();return}
-    var pid=rid(),c=ui.hcode;
-    db.txn("rooms/"+c+"/host",function(cur){return cur==null?pid:undefined}).then(function(r){
-      if(!r.ok){ui.err="這個房號剛被別人用了，請返回重新建立。";render();return}
-      var up={},base="rooms/"+c+"/";up[base+"created"]=TSV();up[base+"phase"]="lobby";up[base+"round"]=0;up[base+"set"]={rounds:6,diff:0};up[base+"players/"+pid]=newPlayer();
+    var nm=ui.name.trim();if(!ui.obs&&!nm){ui.err="請輸入暱稱";render();return}
+    var pid=ui.hpid,c=ui.hcode;
+    if(!pid||!c){ui.err="房間尚未建立，請返回重新建立。";render();return}
+    db.get("rooms/"+c+"/host").then(function(h){
+      if(h!==pid){ui.err="這個房間已失效，請返回重新建立。";render();return}
+      var up={};
+      if(ui.obs){up["rooms/"+c+"/obs"]=true;if(nm)up["rooms/"+c+"/hn"]=nm}
+      else{up["rooms/"+c+"/players/"+pid]=newPlayer();up["rooms/"+c+"/hn"]=nm}
       me=pid;db.update(up).then(function(){sessClear();code=c;sessSave();attach(c);ui.screen="boot";render()})})}
   else if(act==="jnext"){
     var nm2=ui.name.trim();if(!nm2){ui.err="請輸入暱稱";render();return}
@@ -7643,6 +7681,7 @@ document.addEventListener("click",function(e){
       var pid=rid();me=pid;db.set("rooms/"+c2+"/players/"+pid,newPlayer()).then(function(){code=c2;sessSave();attach(c2);ui.screen="boot";render()})})}
   else if(act==="pdone"){ui.screen="game";render()}
   else if(act==="leave"){leaveRoom()}
+  else if(act==="god"){godSet(true)}
   else if(act==="start"){startRound(1,false)}
   else if(act==="rq"){var up2={};up2["rooms/"+code+"/q"]=pickQuestion();up2["rooms/"+code+"/used/"+up2["rooms/"+code+"/q"]]=true;db.update(up2);toast("已重新抽一題")}
   else if(act==="rr"){var h2=Object.assign({},G.th||{}),old=roleOf("th")[0];delete h2[old];var ids=plist(),cand=ids.filter(function(i){return i!==old&&!h2[i]});if(!cand.length)cand=ids.filter(function(i){return i!==old});var th=pick(cand);h2[th]=true;var tt=pick(ids.filter(function(i){return i!==th})),roles={};ids.forEach(function(i){roles[i]=i===th?"th":i===tt?"tt":"bs"});var up3={};up3["rooms/"+code+"/roles"]=roles;up3["rooms/"+code+"/th"]=h2;db.update(up3);toast("已重新分配角色")}

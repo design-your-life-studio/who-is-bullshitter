@@ -331,6 +331,8 @@ body #sndbtn{top:30px!important}
 .rcb::after{content:"";position:absolute;inset:-30% -60%;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(255,170,225,.16) 45%,rgba(255,255,255,.55) 49%,rgba(140,180,255,.2) 53%,transparent 60%);transform:translateX(-65%);animation:cardsheen 6s ease-in-out infinite}
 .rcb span{font-size:16px;letter-spacing:.08em}
 .rcb small{font-size:11px;font-weight:700;opacity:.75;color:var(--vi)}
+.card.mic .sub.show{white-space:nowrap;font-family:"Lilita One","Noto Sans TC",sans-serif;font-size:clamp(11px,3.5vw,14px);letter-spacing:.3px;color:var(--vi);font-weight:400;line-height:1.2;animation:showpop .6s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes showpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 .face{overflow:hidden}
 .face,.face *{-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .face.fr{-webkit-transform:rotateY(0deg) translateZ(1px);transform:rotateY(0deg) translateZ(1px)}
@@ -7336,7 +7338,7 @@ function elapsed(){return G&&G.spk&&G.spk.cur&&G.spk.t0?Math.max(0,Math.floor((d
 function timerCard(role){
   var s=G.spk||{};
   if(!s.cur)return '<div class="card"><div class="sub" style="text-align:center;color:#6a5a8c">'+(role==="th"?'請在下面點名第一位發言的玩家':'等待 Thinker 點名發言')+'</div></div>';
-  return '<div class="card mic">'+avp(s.cur,"")+'<div class="info"><div class="sub">現在發言</div><div class="who">'+pn(s.cur)+'</div><div class="wave"><i></i><i></i><i></i><i></i><i></i></div></div><div class="clock" id="tm">'+clk(fmt(elapsed()))+'</div></div>'+
+  return '<div class="card mic">'+avp(s.cur,"")+'<div class="info">'+(s.cur===me?'<div class="sub show">It\'s your show time.</div>':'<div class="sub">現在發言</div>')+'<div class="who">'+pn(s.cur)+'</div><div class="wave"><i></i><i></i><i></i><i></i><i></i></div></div><div class="clock" id="tm">'+clk(fmt(elapsed()))+'</div></div>'+
     (role==="th"?'<button class="btn wh sm" data-act="spkdone">這位講完了</button>':'')}
 function speakers(role){
   var s=G.spk||{},done=s.done||{},th=roleOf("th")[0];

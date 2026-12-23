@@ -7431,12 +7431,14 @@ function qCard(role){
 function elapsed(){return G&&G.spk&&G.spk.cur&&G.spk.t0?Math.max(0,Math.floor((db.now()-G.spk.t0)/1000)):0}
 function timerCard(role){
   var s=G.spk||{};
-  if(!s.cur)return '<div class="card"><div class="sub" style="text-align:center;color:#6a5a8c">'+(role==="th"?'請在下面點名第一位發言的玩家':'等待 Thinker 點名發言')+'</div></div>';
+  if(!s.cur)return '<div class="card"><div class="sub" style="text-align:center;color:#6a5a8c">'+(role==="th"?'請在下面點名'+(s.done?'下':'第')+'一位發言的玩家':'等待 Thinker 點名發言')+'</div></div>';
   return '<div class="card mic">'+avp(s.cur,"")+'<div class="info">'+(s.cur===me?'<div class="sub show">It\'s your show time.</div>':'<div class="sub">現在發言</div>')+'<div class="who">'+pn(s.cur)+'</div><div class="wave"><i></i><i></i><i></i><i></i><i></i></div></div><div class="clock" id="tm">'+clk(fmt(elapsed()))+'</div></div>'+
     (role==="th"?'<button class="btn wh sm" data-act="spkdone">這位講完了</button>':'')}
 function speakers(role){
   var s=G.spk||{},done=s.done||{},th=roleOf("th")[0];
-  var ids=plist().filter(function(id){return id!==th});
+  /* 講完的人移到最下面，最後講完的排最底 */
+  var ord=s.ord||{},rk=function(id){return done[id]!=null&&s.cur!==id?(ord[id]||1):0};
+  var ids=plist().filter(function(id){return id!==th}).map(function(id,i){return[id,rk(id),i]}).sort(function(a,b){return a[1]-b[1]||a[2]-b[2]}).map(function(x){return x[0]});
   return ids.map(function(id){var st=s.cur===id?"now":(done[id]!=null?"done":"wait");
     return '<div class="sp '+(st==="now"?"now":st==="done"?"done":"")+'">'+avp(id,"sm")+'<span class="n">'+pn(id)+'</span><span class="st">'+(st==="done"?"已發言 "+fmt(done[id]):st==="now"?"發言中":"等待點名")+'</span>'+(role==="th"&&st!=="now"?'<span class="call" data-call="'+id+'">點名</span>':'')+'</div>'}).join("")}
 /* 排名：同分並列同一名次 */
@@ -7523,10 +7525,10 @@ function voteView(role,rd){
   var h="";
   if(role==="th"){
     var cand=ids.filter(function(i){return i!==me});
-    h='<div class="h">誰是Truthteller？</div><div class="sub">點一位玩家，再送出指認。'+(v.pick?'你目前指認的是 '+pn(v.pick)+'，可以重新選擇。':'')+'</div>'+pickCells(cand,ui.sel||v.pick)+
+    h='<div class="h">誰是Truthteller？</div><div class="sub">點一位玩家&#65292;再送出指認。'+(v.pick?'<br>你目前指認的是 '+pn(v.pick)+'&#65292;可以重新選擇。':'')+'</div>'+pickCells(cand,ui.sel||v.pick)+
       '<button class="btn pk'+((ui.sel||v.pick)?'':' off')+'" data-act="vpick">'+(ui.sel&&ui.sel!==v.pick?'送出指認：'+pn(ui.sel):(v.pick?'已指認：'+pn(v.pick):'請先點一位玩家'))+'</button>'}
   else if(role==="tt"){
-    h='<div class="h">指認時間！</div><div class="sub">Thinker 正在判斷誰是 Truthteller。你知道答案，不能出公三小，專心看他們怎麼猜。</div><div class="card" style="display:flex;align-items:center;gap:10px">'+avp(th,"")+'<div style="font-weight:900">Thinker '+pn(th)+'<br><span class="pill '+(v.pick?'g':'r')+'">'+(v.pick?'已送出指認':'思考中…')+'</span></div></div>'}
+    h='<div class="h">指認時間！</div><div class="sub">Thinker 正在判斷誰是 Truthteller。<br>你知道答案&#65292;不能出公三小，<br>專心看他們怎麼猜。</div><div class="card" style="display:flex;align-items:center;gap:10px">'+avp(th,"")+'<div style="font-weight:900">Thinker '+pn(th)+'<br><span class="pill '+(v.pick?'g':'r')+'">'+(v.pick?'已送出指認':'思考中…')+'</span></div></div>'}
   else{
     var cand2=ids.filter(function(i){return i!==me&&i!==th});
     if(acc[me]){h='<div class="h">公三小已出牌</div><div class="sub">你對 '+pn(acc[me])+' 出了公三小，等主持人公布答案。</div><div class="card" style="display:flex;align-items:center;gap:10px">'+avp(acc[me],"")+'<b style="color:var(--ink)">'+pn(acc[me])+'</b></div>'}
@@ -7680,7 +7682,7 @@ function revertScores(){
 function setPhase(p,extra){var up=extra||{};up["rooms/"+code+"/phase"]=p;db.update(up)}
 function callSpeaker(id){
   var up={},base="rooms/"+code+"/spk/",s=G.spk||{};
-  if(s.cur)up[base+"done/"+s.cur]=elapsed();
+  if(s.cur){up[base+"done/"+s.cur]=elapsed();up[base+"ord/"+s.cur]=TSV()}
   up[base+"cur"]=id;up[base+"t0"]=TSV();db.update(up)}
 function leaveRoom(){
   var up={},p=P(me);if(p){up["rooms/"+code+"/players/"+me]=null;if(p.ch>=0)up["rooms/"+code+"/chars/"+p.ch]=null}
@@ -7756,7 +7758,7 @@ document.addEventListener("click",function(e){
   else if(act==="rr"){var h2=Object.assign({},G.th||{}),old=roleOf("th")[0];delete h2[old];var ids=plist(),cand=ids.filter(function(i){return i!==old&&!h2[i]});if(!cand.length)cand=ids.filter(function(i){return i!==old});var th=pick(cand);h2[th]=true;var tt=pick(ids.filter(function(i){return i!==th})),roles={};ids.forEach(function(i){roles[i]=i===th?"th":i===tt?"tt":"bs"});var up3={};up3["rooms/"+code+"/roles"]=roles;up3["rooms/"+code+"/th"]=h2;db.update(up3);toast("已重新分配角色")}
   else if(act==="tospeak"){var u={};u["rooms/"+code+"/spk"]=null;setPhase("speak",u)}
   else if(act==="tovote"){var u2={},s=G.spk||{};if(s.cur){u2["rooms/"+code+"/spk/done/"+s.cur]=elapsed();u2["rooms/"+code+"/spk/cur"]=""}setPhase("vote",u2)}
-  else if(act==="spkdone"){var s2=G.spk||{};if(s2.cur){var u3={};u3["rooms/"+code+"/spk/done/"+s2.cur]=elapsed();u3["rooms/"+code+"/spk/cur"]="";db.update(u3)}}
+  else if(act==="spkdone"){var s2=G.spk||{};if(s2.cur){var u3={};u3["rooms/"+code+"/spk/done/"+s2.cur]=elapsed();u3["rooms/"+code+"/spk/ord/"+s2.cur]=TSV();u3["rooms/"+code+"/spk/cur"]="";db.update(u3)}}
   else if(act==="vpick"){if(ui.sel){db.set("rooms/"+code+"/vote/pick",ui.sel);ui.sel=null;toast("已送出指認")}}
   else if(act==="vacc"){if(ui.sel){db.set("rooms/"+code+"/acc/"+me,ui.sel);ui.sel=null}}
   else if(act==="toreveal"){if(G.vote&&G.vote.pick)doReveal();else askOk("Thinker 還沒指認","現在公布會算成「沒有指認」。\n確定要公布答案嗎？","直接公布",function(){if(G&&G.phase==="vote")doReveal()})}

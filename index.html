@@ -331,6 +331,18 @@ body #sndbtn{top:5px!important}
 .face.fr .ranges .sp{font-style:normal;font-size:9px;line-height:1;color:var(--vi);font-weight:900;border:0;background:none;padding:0;margin:0;width:auto;height:auto;box-shadow:none;display:inline-block;flex:none;align-self:center;transform:translateY(0)}
 .face.fr{padding:30px 14px}
 .face.fr .tp{position:absolute;top:8px;left:50%;transform:translate(-50%,-50%);background:none;color:var(--vi);font-size:12px;font-weight:900;letter-spacing:.12em;padding:0 8px;white-space:nowrap;z-index:2}
+.podium{height:auto!important;min-height:200px}
+.podium .pavs{display:flex;justify-content:center}.podium .pavs>*+*{margin-left:-8px}
+.podium .pt{text-align:center;line-height:1.35}
+.awy{margin-left:6px;font-size:11px;font-weight:500;color:#e4dbff}
+.pcell.away>*{opacity:.4}
+.waitbox{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;margin-top:90px}
+.waitbox .sub{text-align:center}
+.stb{display:flex;align-items:center;gap:8px;color:#fff;font-size:13px;font-weight:700;margin:0 2px 2px}
+.stb .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stb .pill{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stb .x{margin-left:auto;flex:none;font-size:12px;font-weight:500;color:#e4dbff}
+.stb.warn{justify-content:center;color:var(--y);font-weight:900}
 .rcf{perspective:900px;cursor:pointer}
 .rcin{position:relative;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.3,.5,1);transform:rotateY(180deg)}
 .rcin.on{transform:rotateY(0deg)}
@@ -7227,7 +7239,8 @@ var DB=(function(){
       remove:function(path){return this.set(path,null)},
       get:function(path){return Promise.resolve(getp(load(),path))},
       txn:function(path,fn){var t=load(),cur=getp(t,path),nv=fn(cur==null?null:JSON.parse(JSON.stringify(cur)));if(nv===undefined)return Promise.resolve({ok:false});save(setp(t,path,stamp(nv,Date.now())));return Promise.resolve({ok:true})},
-      now:function(){return Date.now()},TS:TS
+      now:function(){return Date.now()},TS:TS,
+      presence:function(path){var self=this,h=function(){L=[];self.set(path,Date.now())};window.addEventListener("pagehide",h);self.set(path,null);return function(){window.removeEventListener("pagehide",h)}}
     }
   }
   function firebase(cfg){
@@ -7249,6 +7262,10 @@ var DB=(function(){
       get:function(path){return D.get(D.ref(db,path)).then(function(s){return s.val()})},
       txn:function(path,fn){return D.runTransaction(D.ref(db,path),function(cur){var r=fn(cur);return r===undefined?undefined:r}).then(function(r){return{ok:r.committed}})},
       now:function(){return Date.now()+off},
+      /* 斷線時由 Firebase 伺服器寫入離線時間；連線（或重連）後清掉 */
+      presence:function(path){var r=D.ref(db,path),od=D.onDisconnect(r),stop=false,
+        u=D.onValue(D.ref(db,".info/connected"),function(s){if(s.val()===true&&!stop)od.set(D.serverTimestamp()).then(function(){if(!stop)D.set(r,null)})});
+        return function(){stop=true;u();od.cancel()}},
       get TS(){return TS}
     }
   }
@@ -7273,7 +7290,14 @@ function rid(){return Math.random().toString(36).slice(2,10)}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function vals(o){return o?Object.keys(o).map(function(k){return o[k]}):[]}
 function P(pid){return G&&G.players&&G.players[pid]}
-function plist(){var ps=(G&&G.players)||{};return Object.keys(ps).filter(function(k){return ps[k].ch>=0}).sort(function(a,b){return (ps[a].j||0)-(ps[b].j||0)})}
+/* allp：全部玩家；plist：本回合在場的玩家（不含暫時離線被移除的） */
+function allp(){var ps=(G&&G.players)||{};return Object.keys(ps).filter(function(k){return ps[k].ch>=0}).sort(function(a,b){return (ps[a].j||0)-(ps[b].j||0)})}
+function isOut(id){return !!(G&&G.out&&G.out[id])}
+function offAt(id){return (G&&G.off&&G.off[id])||0}
+function plist(){return allp().filter(function(k){return !isOut(k)})}
+var GRACE=20000;
+function goneLong(id){var o=offAt(id);return !!o&&id!==G.host&&db.now()-o>=GRACE}
+function keyGone(){if(!G||!G.roles)return null;var t=roleOf("th")[0],u=roleOf("tt")[0];return(!P(t)||isOut(t))?"th":(!P(u)||isOut(u))?"tt":null}
 function avp(pid,cls,crown){var p=P(pid);return avc(p?p.ch:0,cls,crown&&G&&G.host===pid)}
 function pn(pid){var p=P(pid);return p?esc(p.n):"?"}
 function curQ(){return G&&G.q?QB[G.q]:null}
@@ -7300,13 +7324,18 @@ function askPw(ok){
   inp.onkeydown=function(e){if(e.key==="Enter")tryIt()};
   o.addEventListener("click",function(e){e.stopPropagation()});
 }
+function askOk(title,msg,yes,ok){
+  var o=document.createElement("div");o.className="askok";o.style.cssText="position:fixed;inset:0;z-index:200;background:rgba(20,8,60,.72);display:flex;align-items:center;justify-content:center;padding:24px";
+  o.innerHTML='<div style="width:100%;max-width:320px;background:#fff6dc;border:4px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:20px 18px;text-align:center"><div style="font-weight:900;font-size:18px;color:var(--ink)">'+esc(title)+'</div><div style="margin:8px 0 16px;font-size:14px;line-height:1.6;font-weight:700;color:#6a5a8c">'+esc(msg).replace(/\n/g,"<br>")+'</div><div class="row"><button class="btn wh sm" data-k="no">取消</button><button class="btn pk sm" data-k="yes">'+esc(yes)+'</button></div></div>';
+  document.body.appendChild(o);
+  o.addEventListener("click",function(e){e.stopPropagation();var b=e.target.closest("[data-k]");if(!b)return;SND.play("click");o.remove();if(b.dataset.k==="yes")ok()})}
 var HOST_SALT="e8d9c8dbf0542f1a74ba8b7c3376c260",HOST_HASH="cb8651878b8591eb805497c98a83fe7d9ceb59581457c266bebeabb6a83c5091",HOST_IT=200000;
 function pwHash(p){var enc=new TextEncoder();function hx(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}function ub(h){return new Uint8Array(h.match(/../g).map(function(x){return parseInt(x,16)}))}return crypto.subtle.importKey("raw",enc.encode(p),"PBKDF2",false,["deriveBits"]).then(function(k){return crypto.subtle.deriveBits({name:"PBKDF2",salt:ub(HOST_SALT),iterations:HOST_IT,hash:"SHA-256"},k,256)}).then(hx)}
 function toast(t){var e=document.createElement("div"),hb=document.getElementById("hostBar"),bh=hb&&hb.style.display!=="none"?hb.offsetHeight+10:30;e.textContent=t;e.style.cssText="position:absolute;left:50%;bottom:"+bh+"px;transform:translateX(-50%);background:rgba(24,16,47,.92);color:var(--y);padding:5px 12px;border-radius:999px;font-weight:900;font-size:12px;z-index:20;pointer-events:none;max-width:90vw;text-align:center;white-space:nowrap";(document.getElementById("phone")||document.body).appendChild(e);setTimeout(function(){e.remove()},2200)}
 function cells(opt){ // opt: me, kick
   var ids=plist();
   return '<div class="grid">'+ids.map(function(id,i){var kk=opt&&opt.kick&&id!==me?'<button class="kick" data-kick="'+id+'" aria-label="移除">&times;</button>':"";
-    return '<div class="pcell'+(id===me?' me':'')+'" style="animation-delay:'+(i*.06)+'s">'+kk+avp(id,"",true)+'<span class="nm">'+pn(id)+'</span></div>'}).join("")+'</div>'}
+    return '<div class="pcell'+(id===me?' me':'')+(offAt(id)?' away':'')+'" style="animation-delay:'+(i*.06)+'s">'+kk+avp(id,"",true)+'<span class="nm">'+pn(id)+'</span></div>'}).join("")+'</div>'}
 function pickCells(list,selId,mark){ // 選擇對象的格子
   return '<div class="grid">'+list.map(function(id,i){return '<div class="pcell'+(id===selId?' pick':'')+'" data-sel="'+id+'" style="animation-delay:'+(i*.05)+'s">'+avp(id,"",true)+'<span class="nm">'+pn(id)+'</span></div>'}).join("")+'</div>'}
 function picker(){
@@ -7370,7 +7399,7 @@ function fitTerms(){
     while(el.scrollWidth>el.clientWidth+0.5&&s>9&&n++<60){s-=1;el.style.fontSize=s+"px"}}}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTerms);
 var rcT=null,fpT=null;
-function flipSet(on){ui.flip=on;clearTimeout(fpT);if(on)fpT=setTimeout(function(){flipSet(false)},3000);var fi=document.querySelector(".flip .fin");if(fi){fi.classList.toggle("on",on);lastScr=brk(viewOf()[0])}}
+function flipSet(on){ui.flip=on;clearTimeout(fpT);if(on)fpT=setTimeout(function(){flipSet(false)},8000);var fi=document.querySelector(".flip .fin");if(fi){fi.classList.toggle("on",on);lastScr=brk(viewOf()[0])}}
 function rcFlip(role){return '<div class="rcf" data-rc="1"><div class="rcin'+(ui.rc?' on':'')+'"><div class="rcfr">'+roleCard(role)+'</div><div class="rcb"><span>點一下查看你的角色</span></div></div></div>'}
 function rcSet(on){ui.rc=on;clearTimeout(rcT);if(on)rcT=setTimeout(function(){rcSet(false)},3000);var e=document.querySelector(".rcin");if(e){e.classList.toggle("on",on);lastScr=brk(viewOf()[0])}}
 function qCard(role){
@@ -7394,12 +7423,16 @@ function speakers(role){
   var ids=plist().filter(function(id){return id!==th});
   return ids.map(function(id){var st=s.cur===id?"now":(done[id]!=null?"done":"wait");
     return '<div class="sp '+(st==="now"?"now":st==="done"?"done":"")+'">'+avp(id,"sm")+'<span class="n">'+pn(id)+'</span><span class="st">'+(st==="done"?"已發言 "+fmt(done[id]):st==="now"?"發言中":"等待點名")+'</span>'+(role==="th"&&st!=="now"?'<span class="call" data-call="'+id+'">點名</span>':'')+'</div>'}).join("")}
-function ranking(){var ids=plist();return ids.map(function(id){return[id,(P(id).s||0)]}).sort(function(a,b){return b[1]-a[1]})}
+/* 排名：同分並列同一名次 */
+function ranking(){var last=null,no=0;return allp().map(function(id){return[id,(P(id).s||0)]}).sort(function(a,b){return b[1]-a[1]}).map(function(p){if(p[1]!==last){no++;last=p[1]}return[p[0],p[1],no]})}
 function board(){
-  var s=ranking(),cols=["#ffd23f","#e7e0f7","#ff8a3d"],hs=[160,130,100],pod="";
-  if(s.length>=3){var ord=[1,0,2];pod='<div class="podium">'+ord.map(function(i){return '<div class="pc">'+avp(s[i][0],"")+'<span class="pt">'+pn(s[i][0])+'</span><div class="bar" style="height:'+hs[i]+'px;background:'+cols[i]+'">'+s[i][1]+'</div></div>'}).join("")+'</div>'}
-  var rest=s.length>=3?s.slice(3):s,off=s.length>=3?4:1;
-  return pod+rest.map(function(p,i){return '<div class="rk"><span class="no">'+(i+off)+'</span>'+avp(p[0],"sm")+'<span class="n">'+pn(p[0])+'</span><b>'+p[1]+' 分</b></div>'}).join("")}
+  var s=ranking(),cols=["#ffd23f","#e7e0f7","#ff8a3d"],hs=[160,130,100],pod="",list=s;
+  if(s.length>=3){
+    var gs=[1,2,3].map(function(n){return s.filter(function(p){return p[2]===n})});
+    pod='<div class="podium">'+[1,0,2].filter(function(i){return gs[i].length}).map(function(i){var g=gs[i],k=g.length;
+      return '<div class="pc"><div class="pavs">'+g.slice(0,3).map(function(p){return avp(p[0],k>1?"sm":"")}).join("")+'</div><span class="pt">'+(k>2?k+' 人並列':g.map(function(p){return pn(p[0])}).join('<br>'))+'</span><div class="bar" style="height:'+hs[i]+'px;background:'+cols[i]+'">'+g[0][1]+'</div></div>'}).join("")+'</div>';
+    list=s.filter(function(p){return p[2]>3||gs[p[2]-1].length>2})}
+  return pod+list.map(function(p){return '<div class="rk"><span class="no">'+p[2]+'</span>'+avp(p[0],"sm")+'<span class="n">'+pn(p[0])+(isOut(p[0])?'<small class="awy">暫離</small>':'')+'</span><b>'+p[1]+' 分</b></div>'}).join("")}
 function revealHtml(){
   var r=G.res||{},Q=curQ(),th=r.th,tt=r.tt,pk=r.pick;
   var d=r.d||{};
@@ -7430,7 +7463,7 @@ function godList(){
     var ex="";if(ph==="vote"){if(id===th)ex=v.pick?"　指認："+pn(v.pick):"　尚未指認";else if(acc[id])ex="　公三小→"+pn(acc[id])}
     return '<div class="sp '+(r==="tt"?"now":"")+'">'+avp(id,"sm")+'<span class="n">'+pn(id)+'</span><span class="st">'+RN[r]+ex+'</span></div>'}).join("")}
 function godView(ph,rd){
-  if(ph==="role")return '<div class="sub rd">'+rd+'</div>'+qCard("tt")+'<div class="sub" style="text-align:center;margin:6px 0">點題目卡可看正確解釋（3 秒）</div>'+godList();
+  if(ph==="role")return '<div class="sub rd">'+rd+'</div>'+qCard("tt")+'<div class="sub" style="text-align:center;margin:6px 0">點題目卡可看正確解釋（8 秒）</div>'+godList();
   if(ph==="speak")return '<div class="sub rd">'+rd+'</div>'+qCard("tt")+timerCard("")+godList()+speakers("");
   if(ph==="vote"){var acc=G.acc||{},v=G.vote||{};return '<div class="sub rd">'+rd+'</div><div class="h">指認進行中</div><div class="card"><div class="sub">Thinker '+pn(roleOf("th")[0])+'：'+(v.pick?'已送出指認':'思考中…')+'<br>已收到 '+Object.keys(acc).length+' 張公三小</div></div>'+godList()}
   if(ph==="reveal")return revealHtml();
@@ -7461,7 +7494,7 @@ function gameScreen(){
   var total=G.set.rounds,rd='第 '+G.round+' 題／共 '+total+' 題';
   if(ph==="end"){return['<div class="h">遊戲結束！</div><div class="sub">最終排名</div>'+board()+(isHost?"":'<button class="lnk" data-act="leave">離開房間</button>'),isHost?HLB+'<button class="btn gr" data-act="again">再玩一局（回大廳）</button><button class="btn wh sm" data-act="close">關閉房間</button>':""]}
   if(obsMode())return[godView(ph,rd),hostBar(ph)];
-  if(!role&&ph!=="score")return['<div class="h">本回合觀戰中</div><div class="sub">這一回合你沒有被分配到身分，請等下一題。</div>',isHost?hostBar(ph):""];
+  if((!role||isOut(me))&&ph!=="score"&&ph!=="reveal")return['<div class="sub rd">'+rd+'</div><div class="waitbox">'+avp(me,"lg")+'<div class="h">該回合遊戲中，請稍候</div><div class="sub">下一回合開始時，會自動讓你加入遊戲。</div></div>',isHost?hostBar(ph):""];
   var h="",bar=isHost?hostBar(ph):"";
   if(ph==="role"){h='<div class="sub rd">'+rd+'</div>'+rcFlip(role)+qCard(role)}
   else if(ph==="speak"){h='<div class="sub rd">'+rd+'</div>'+qCard(role)+timerCard(role)+speakers(role)}
@@ -7481,13 +7514,20 @@ function voteView(role,rd){
   else{
     var cand2=ids.filter(function(i){return i!==me&&i!==th});
     if(acc[me]){h='<div class="h">公三小已出牌</div><div class="sub">你對 '+pn(acc[me])+' 出了公三小，等主持人公布答案。</div><div class="card" style="display:flex;align-items:center;gap:10px">'+avp(acc[me],"")+'<b style="color:var(--ink)">'+pn(acc[me])+'</b></div>'}
-    else h='<div class="h">指認時間！</div><div class="sub">Thinker '+pn(th)+' 正在判斷。覺得誰在胡扯？對了 +1，錯了 −1，只能出一次。</div>'+pickCells(cand2,ui.sel)+'<button class="btn pk'+(ui.sel?'':' off')+'" data-act="vacc">'+(ui.sel?'公三小！　對'+pn(ui.sel)+'出牌':'請先點一位玩家')+'</button>'}
+    else h='<div class="h">指認時間！</div><div class="sub">Thinker '+pn(th)+' 正在判斷。覺得誰在胡扯？<br>對了 +1&#65292;錯了 −1，<br>只能出一次。</div>'+pickCells(cand2,ui.sel)+'<button class="btn pk'+(ui.sel?'':' off')+'" data-act="vacc">'+(ui.sel?'公三小！　對'+pn(ui.sel)+'出牌':'請先點一位玩家')+'</button>'}
   h+='<div class="bubble">已收到 '+nacc+' 張公三小（目標未公開）</div>';
   return h}
+function stBar(){
+  var th=roleOf("th")[0],ids=plist().filter(function(i){return i!==th}),s=G.spk||{},done=s.done||{},v=G.vote||{},vt=G.phase==="vote",ok=vt&&v.pick;
+  var t=vt?(ok?"已送出指認":"思考中…"):(s.cur?"聽 "+pn(s.cur)+" 發言":"準備點名");
+  var r=vt?"公三小 "+Object.keys(G.acc||{}).length+" 張":"已發言 "+ids.filter(function(i){return done[i]!=null&&s.cur!==i}).length+"／"+ids.length;
+  return '<div class="stb">'+avp(th,"sm")+'<span class="n">Thinker '+pn(th)+'</span><span class="pill '+(ok?"g":vt?"r":"y")+'">'+t+'</span><span class="x">'+r+'</span></div>'}
 function hostBar(ph){
+  var kg=(ph==="role"||ph==="speak"||ph==="vote")?keyGone():null;
+  if(kg)return HLB+'<div class="stb warn">'+(kg==="th"?"Thinker":"Truthteller")+' 已離線，這一題無法繼續</div><button class="btn" data-act="regroup">重新分配角色並換題</button>';
   if(ph==="role")return HLB+'<div class="row"><button class="btn wh sm" data-act="rq">本題換題目</button><button class="btn wh sm" data-act="rr">重新分配角色</button></div><button class="btn" data-act="tospeak">所有人看完了，開始發言</button>';
-  if(ph==="speak")return HLB+'<button class="btn bl" data-act="tovote">發言結束，進入指認</button>';
-  if(ph==="vote")return HLB+'<button class="btn pk" data-act="toreveal">公布答案！</button>';
+  if(ph==="speak")return HLB+stBar()+'<button class="btn bl" data-act="tovote">發言結束，進入指認</button>';
+  if(ph==="vote")return HLB+stBar()+'<button class="btn pk" data-act="toreveal">公布答案！</button>';
   if(ph==="reveal")return HLB+'<button class="btn" data-act="toscore">看計分</button>';
   if(ph==="score"){var last=G.round>=G.set.rounds;return HLB+'<div class="row"><button class="btn wh sm" data-act="redo">本題換題目重打</button><button class="btn wh sm" data-act="endgame">結束遊戲</button></div><button class="btn gr" data-act="next">'+(last?'看最終排名':'下一題')+'</button>'}
   return""}
@@ -7549,15 +7589,18 @@ function swap(fn,rev){
 var phoneEl=document.getElementById("phone");var wp=document.createElement("div");wp.className="wipe";wp.innerHTML="<i></i><i></i><i></i><i></i>";phoneEl.appendChild(wp);
 
 /* ---------- 房間連線 ---------- */
+var pres=null;function presStop(){if(pres){var f=pres;pres=null;f()}}
 function attach(c){
-  code=c;gotSnap=false;if(unsub)unsub();
+  code=c;gotSnap=false;if(unsub)unsub();presStop();
   unsub=db.listen("rooms/"+c,function(v){
+    if(v&&!v.host)v=null; /* 沒有主持人的殘留資料視同房間不存在 */
     var had=!!G;G=v;
     if(!v){
       if(had||gotSnap){toast("房間已關閉");leaveLocal();return}
       gotSnap=true;onFirstSnap();return}
     isHost=G.host===me;
     if(G.set==null)G.set={rounds:6,diff:0};
+    if(me&&!isHost&&P(me)){if(!pres)pres=db.presence("rooms/"+c+"/off/"+me);else if(offAt(me))db.set("rooms/"+c+"/off/"+me,null)}
     if(!gotSnap){gotSnap=true;onFirstSnap();return}
     if(me&&!P(me)&&ui.screen==="game"&&!(isHost&&G.obs)){toast("你已被移出房間");leaveLocal();return}
     var n=plist().length;if(G.phase==="lobby"&&n>lastCount&&lastCount>0)window.SND&&SND.play("join");lastCount=n;
@@ -7572,9 +7615,9 @@ function onFirstSnap(){
   else{sessClear();me=null;ui.screen="home";ui.err="這個房間已不認得你，請重新加入。"}
   render()}
 function leaveLocal(){
-  if(unsub)unsub();unsub=null;sessClear();G=null;me=null;code=null;isHost=false;lastScr="";lastBar="";ui.screen="home";ui.err="";ui.name=ui.name||"";render()}
+  if(unsub)unsub();unsub=null;presStop();sessClear();G=null;me=null;code=null;isHost=false;lastScr="";lastBar="";ui.screen="home";ui.err="";ui.name=ui.name||"";render()}
 function genCode(){
-  function one(n){var c=String(1000+Math.floor(Math.random()*9000));return db.get("rooms/"+c).then(function(v){if(!v)return c;if(n>8)return Promise.reject();return one(n+1)})}
+  function one(n){var c=String(1000+Math.floor(Math.random()*9000));return db.get("rooms/"+c).then(function(v){if(!v||!v.host)return c;if(n>8)return Promise.reject();return one(n+1)})}
   return one(0)}
 
 /* ---------- 玩家與主持人的動作 ---------- */
@@ -7584,9 +7627,10 @@ function claimChar(i){
     if(!r.ok){toast("這個角色剛被別人選走了");return}
     var up={};up["rooms/"+code+"/players/"+pid+"/ch"]=i;if(prev>=0)up["rooms/"+code+"/chars/"+prev]=null;db.update(up);SND.play("pop")})}
 function newPlayer(){return{n:ui.name.trim(),ch:-1,s:0,j:db.now()}}
-function startRound(round,keepRoles){
-  var ids=plist();if(ids.length<3){toast("至少需要 3 位玩家");return}
-  var up={},base="rooms/"+code+"/",hist=Object.assign({},G.th||{}),roles={};
+function startRound(round,keepRoles,extra){
+  var ids=allp().filter(function(i){return !goneLong(i)});if(ids.length<3){toast("在線玩家不足 3 位");return}
+  var outs={};allp().forEach(function(i){if(ids.indexOf(i)<0)outs[i]=true});
+  var up=extra||{},base="rooms/"+code+"/",hist=Object.assign({},G.th||{}),roles={};
   if(keepRoles&&G.roles){roles=G.roles}
   else{
     var cand=ids.filter(function(i){return!hist[i]});if(!cand.length){hist={};cand=ids}
@@ -7595,7 +7639,7 @@ function startRound(round,keepRoles){
   var q=G.q;
   if(!keepRoles||!q){q=pickQuestion()}
   up[base+"phase"]="role";up[base+"round"]=round;up[base+"q"]=q;up[base+"roles"]=roles;up[base+"used/"+q]=true;
-  up[base+"spk"]=null;up[base+"vote"]=null;up[base+"acc"]=null;up[base+"res"]=null;
+  up[base+"spk"]=null;up[base+"vote"]=null;up[base+"acc"]=null;up[base+"res"]=null;up[base+"out"]=outs;
   db.update(up)}
 function pickQuestion(){
   var d=G.set.diff,used=G.used||{};
@@ -7606,7 +7650,7 @@ function computeResult(){
   var roles=G.roles||{},th=roleOf("th")[0],tt=roleOf("tt")[0],pk=(G.vote&&G.vote.pick)||"",acc=G.acc||{},d={};
   function add(p,w,n){(d[p]=d[p]||[]).push({w:w,n:n})}
   if(pk){if(pk===tt)add(th,"指認正確",2);else add(pk,"騙過Thinker",2)}else add(th,"沒有指認",0);
-  if(pk!==tt)add(tt,"Truthteller未被指認",0);
+  if(pk!==tt)add(tt,"沒有被猜出來",1);
   Object.keys(acc).forEach(function(a){if(a===th||a===tt||!P(a))return;var t=acc[a];if(roles[t]==="bs")add(a,"公三小指控正確",1);else add(a,"公三小指控錯誤",-1)});
   return{th:th,tt:tt,pick:pk,d:d}}
 function sumOf(list){var n=0;vals(list).forEach(function(x){n+=x.n});return n}
@@ -7624,8 +7668,9 @@ function callSpeaker(id){
   up[base+"cur"]=id;up[base+"t0"]=TSV();db.update(up)}
 function leaveRoom(){
   var up={},p=P(me);if(p){up["rooms/"+code+"/players/"+me]=null;if(p.ch>=0)up["rooms/"+code+"/chars/"+p.ch]=null}
-  db.update(up).then(leaveLocal,leaveLocal)}
+  presStop();db.update(up).then(leaveLocal,leaveLocal)}
 
+var ACT_PH={start:["lobby"],rq:["role"],rr:["role"],tospeak:["role"],tovote:["speak"],toreveal:["vote"],toscore:["reveal"],next:["score"],redo:["score"],endgame:["score"],again:["end"],regroup:["role","speak","vote"]};
 document.addEventListener("change",function(e){
   if(e.target.id!=="obs")return;var on=e.target.checked;
   if(ui.screen==="hname"){ui.obs=on;lastScr="";render();return}
@@ -7650,18 +7695,21 @@ document.addEventListener("click",function(e){
   if(b.dataset.sel){SND.play("pop");ui.sel=b.dataset.sel;lastScr="";render();return}
   if(b.dataset.call){SND.play("click");callSpeaker(b.dataset.call);return}
   if(b.dataset.kick){var id=b.dataset.kick,p=P(id);if(!p)return;var up={};up["rooms/"+code+"/players/"+id]=null;if(p.ch>=0)up["rooms/"+code+"/chars/"+p.ch]=null;SND.play("click");db.update(up);return}
-  var act=b.dataset.act;if(!act)return;SND.play("click");
+  var act=b.dataset.act;if(!act)return;
+  /* 防連點：主持控台的按鈕只在對應階段有效，轉場動畫進行中一律不收 */
+  if(ACT_PH[act]){if(busy||!G||!isHost||ACT_PH[act].indexOf(G.phase)<0)return}
+  SND.play("click");
   if(act==="home"){ui.err="";if(ui.screen==="hname"&&ui.hpid&&ui.hcode&&!me){db.remove("rooms/"+ui.hcode);ui.hpid=null;ui.hcode=null}go("home")}
   else if(act==="host"){askPw(function(){
     genCode().then(function(c){
       var pid=rid();
       db.txn("rooms/"+c+"/host",function(cur){return cur==null?pid:undefined}).then(function(r){
         if(!r.ok){ui.err="建立房間失敗，請再試一次。";render();return}
-        var up={},base="rooms/"+c+"/";up[base+"created"]=TSV();up[base+"phase"]="lobby";up[base+"round"]=0;up[base+"set"]={rounds:6,diff:0};
+        var up={},base="rooms/"+c+"/";up[base+"created"]=TSV();up[base+"phase"]="lobby";up[base+"round"]=0;up[base+"set"]={rounds:6,diff:0};up[base+"players"]=null;up[base+"off"]=null;up[base+"out"]=null;
         db.update(up).then(function(){ui.hcode=c;ui.hpid=pid;ui.name=ui.name||"";go("hname")})})},function(){ui.err="建立房間失敗，請再試一次。";render()})})}
   else if(act==="joinGo"){
     var c=(ui.jcode||"").trim();if(!/^\d{4}$/.test(c)){ui.err="請輸入 4 位數房號";render();return}
-    db.get("rooms/"+c).then(function(v){if(!v){ui.err="找不到房號 "+c;render();return}ui.jcode=c;go("jname")})}
+    db.get("rooms/"+c).then(function(v){if(!v||!v.host){ui.err="找不到房號 "+c;render();return}ui.jcode=c;go("jname")})}
   else if(act==="hnext"){
     var nm=ui.name.trim();if(!ui.obs&&!nm){ui.err="請輸入暱稱";render();return}
     var pid=ui.hpid,c=ui.hcode;
@@ -7676,8 +7724,11 @@ document.addEventListener("click",function(e){
     var nm2=ui.name.trim();if(!nm2){ui.err="請輸入暱稱";render();return}
     var c2=ui.jcode;
     db.get("rooms/"+c2).then(function(v){
-      if(!v){ui.err="找不到房號 "+c2;render();return}
-      if(v.phase!=="lobby"){ui.err="這個房間的遊戲已經開始，無法加入。";render();return}
+      if(!v||!v.host){ui.err="找不到房號 "+c2;render();return}
+      /* 斷線的玩家用原本的暱稱可以接回原本的角色與分數 */
+      var old=Object.keys(v.players||{}).filter(function(k){return v.players[k].n===nm2&&k!==v.host})[0];
+      if(old&&v.off&&v.off[old]){me=old;code=c2;sessSave();attach(c2);ui.screen="boot";render();return}
+      if(v.phase!=="lobby"){ui.err=old?"「"+nm2+"」目前還在線上。如果是你剛斷線，請等一分鐘再試。":"遊戲已經開始，無法加入。如果你是斷線回來，請輸入原本的暱稱。";render();return}
       var cnt=0;vals(v.players).forEach(function(p){if(p.ch>=0)cnt++});if(cnt>=20){ui.err="房間已滿 20 人。";render();return}
       var names=vals(v.players).map(function(p){return p.n});if(names.indexOf(nm2)>=0){ui.err="這個暱稱已有人使用，請換一個。";render();return}
       var pid=rid();me=pid;db.set("rooms/"+c2+"/players/"+pid,newPlayer()).then(function(){code=c2;sessSave();attach(c2);ui.screen="boot";render()})})}
@@ -7692,17 +7743,27 @@ document.addEventListener("click",function(e){
   else if(act==="spkdone"){var s2=G.spk||{};if(s2.cur){var u3={};u3["rooms/"+code+"/spk/done/"+s2.cur]=elapsed();u3["rooms/"+code+"/spk/cur"]="";db.update(u3)}}
   else if(act==="vpick"){if(ui.sel){db.set("rooms/"+code+"/vote/pick",ui.sel);ui.sel=null;toast("已送出指認")}}
   else if(act==="vacc"){if(ui.sel){db.set("rooms/"+code+"/acc/"+me,ui.sel);ui.sel=null}}
-  else if(act==="toreveal"){doReveal()}
+  else if(act==="toreveal"){if(G.vote&&G.vote.pick)doReveal();else askOk("Thinker 還沒指認","現在公布會算成「沒有指認」。\n確定要公布答案嗎？","直接公布",function(){if(G&&G.phase==="vote")doReveal()})}
+  else if(act==="regroup"){startRound(G.round,false);toast("已重新分配角色並換題")}
   else if(act==="toscore"){setPhase("score")}
   else if(act==="next"){if(G.round>=G.set.rounds)setPhase("end");else startRound(G.round+1,false)}
-  else if(act==="redo"){var rv=revertScores();db.update(rv).then(function(){G.res=null;startRound(G.round,false)});toast("已換新題目重打這一題")}
-  else if(act==="endgame"){setPhase("end")}
-  else if(act==="again"){var u4={},base="rooms/"+code+"/";plist().forEach(function(i){u4[base+"players/"+i+"/s"]=0});u4[base+"round"]=0;u4[base+"used"]=null;u4[base+"th"]=null;u4[base+"roles"]=null;u4[base+"q"]=null;u4[base+"spk"]=null;u4[base+"vote"]=null;u4[base+"acc"]=null;u4[base+"res"]=null;setPhase("lobby",u4)}
+  else if(act==="redo"){startRound(G.round,false,revertScores());toast("已換新題目重打這一題")}
+  else if(act==="endgame"){askOk("確定要結束遊戲嗎？","目前進行到第 "+G.round+" 題／共 "+G.set.rounds+" 題。\n結束後會直接看最終排名。","結束遊戲",function(){if(G&&G.phase==="score")setPhase("end")})}
+  else if(act==="again"){var u4={},base="rooms/"+code+"/";u4[base+"out"]=null;allp().forEach(function(i){u4[base+"players/"+i+"/s"]=0});u4[base+"round"]=0;u4[base+"used"]=null;u4[base+"th"]=null;u4[base+"roles"]=null;u4[base+"q"]=null;u4[base+"spk"]=null;u4[base+"vote"]=null;u4[base+"acc"]=null;u4[base+"res"]=null;setPhase("lobby",u4)}
   else if(act==="close"){if(G&&G.phase!=="end"&&!confirm("確定要關閉房間嗎？所有玩家都會被請出。"))return;db.remove("rooms/"+code)}
 });
 
 /* 發言計時器 */
 setInterval(function(){var t=document.getElementById("tm");if(t&&G&&G.spk&&G.spk.cur){var h=clk(fmt(elapsed()));if(t.innerHTML!==h)t.innerHTML=h}},400);
+
+/* 主持端：玩家離線超過 20 秒，本回合暫時移除（主持手機剛喚醒時先等 5 秒同步，避免誤判） */
+var tkLast=0,tkWarm=0;
+setInterval(function(){
+  var n=Date.now();tkWarm=n-tkLast>5000?0:tkWarm+1;tkLast=n;
+  if(tkWarm<5||!isHost||!G||["role","speak","vote"].indexOf(G.phase)<0)return;
+  var up={},base="rooms/"+code+"/",nm=[],s=G.spk||{};
+  plist().forEach(function(id){if(goneLong(id)){up[base+"out/"+id]=true;nm.push(P(id).n);if(s.cur===id)up[base+"spk/cur"]=""}});
+  if(nm.length){db.update(up);toast(nm.join("、")+" 離線，本回合暫時移除")}},1000);
 
 /* 首頁/前導影片計時 */
 var introSkip=false,introTm=null;

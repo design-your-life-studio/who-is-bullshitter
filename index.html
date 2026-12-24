@@ -310,6 +310,12 @@ body #sndbtn{top:5px!important}
 @media(min-width:521px) and (min-height:791px){body #sndbtn{right:calc(50vw - 158px)!important;top:calc((100dvh - 740px)/2 + 15px)!important}}
 @media(min-width:521px) and (max-height:790px){body #sndbtn{right:calc(50vw - 158px)!important;top:27px!important}}
 .sub + .qr{margin-top:36px!important}
+.scr.hnpg{--a:0;--b:0;--c:0;gap:calc(12px - 5px*var(--a));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.scr.hnpg .sub + .qr{margin-top:calc(36px - 28px*var(--a))!important}
+.scr.hnpg .tgl{margin:calc(10px - 9px*var(--a)) 0;padding:calc(12px - 4px*var(--b)) 14px}
+.scr.hnpg .card{padding:calc(14px - 6px*var(--b)) 14px}.scr.hnpg .inp{padding:calc(12px - 5px*var(--b)) 12px}
+.scr.hnpg .btn{padding:calc(13px - 3px*var(--b)) 13px}.scr.hnpg .lnk{padding:calc(6px - 3px*var(--b)) 6px}
+.scr.hnpg .qr{width:calc(182px - 62px*var(--c));height:calc(182px - 62px*var(--c));padding:calc(10px - 2px*var(--c))}
 .intro .bars{right:52px!important;top:17px!important}
 .wipe{overflow:hidden}
 .wipe i{border:0!important;box-shadow:none!important;flex:1 1 0;min-width:0;margin-left:-1px}
@@ -7445,7 +7451,21 @@ function fitRole(){
   var z=1;function put(){r.style.zoom=z;f.style.zoom=z*1.2}
   put();while(scr.scrollHeight>scr.clientHeight&&z>.62){z-=.02;put()}}
 window.addEventListener("resize",fitRole);
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){fitTerms();fitNames()});
+/* 建立房間頁：整頁固定不滾動。高度不夠時先收間距，再收內距，最後才縮 QR code */
+var hnT=0,hnH=0;
+function fitHost(re){
+  var scr=document.getElementById("scr"),on=ui.screen==="hname"&&!!scr.querySelector(".qr");scr.classList.toggle("hnpg",on);
+  if(!on){hnT=hnH=0;return}
+  var ae=document.activeElement,h=scr.clientHeight;
+  if(ae&&ae.id==="nm"&&h<hnH-60){scr.classList.remove("noscroll");return} /* 鍵盤打開把畫面變矮時不重排，維持可滑動 */
+  if(re===true||h!==hnH)hnT=0;hnH=h;
+  var pb=parseFloat(getComputedStyle(scr).paddingBottom)||0,f=scr.firstElementChild,l=scr.lastElementChild;
+  function put(){["a","b","c"].forEach(function(k,i){scr.style.setProperty("--"+k,Math.max(0,Math.min(1,hnT-i)).toFixed(2))})}
+  function fits(){return l.offsetTop+l.offsetHeight-f.offsetTop+(parseFloat(getComputedStyle(scr).paddingTop)||0)+pb<=h}
+  put();while(!fits()&&hnT<3){hnT+=.1;put()}
+  scr.classList.toggle("noscroll",fits())}
+window.addEventListener("resize",function(){fitHost()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){fitTerms();fitNames();fitHost(true)});
 var rcT=null,fpT=null;
 function flipSet(on){ui.flip=on;clearTimeout(fpT);if(on&&!obsMode())fpT=setTimeout(function(){flipSet(false)},6000);var fi=document.querySelector(".flip .fin");if(fi){fi.classList.toggle("on",on);lastScr=brk(viewOf()[0])}}
 /* 角色卡牌背用的三個角色白色剪影 */
@@ -7620,7 +7640,7 @@ function paint(){
   if(v[0]!==lastScr){var top=scr.scrollTop;scr.innerHTML=v[0];lastScr=v[0];if(!/class="(intro|home)"/.test(v[0]))scr.scrollTop=top}
   if(v[1]!==lastBar){bar.innerHTML=v[1];lastBar=v[1]}
   bar.style.display=v[1]?"":"none";bar.classList.toggle("cmp",!!(G&&ui.screen==="game"&&G.phase==="role"));var oh=ui.screen==="intro"||ui.screen==="home"||ui.screen==="boot";scr.classList.toggle("noscroll",oh);document.body.classList.toggle("onhome",oh);
-  scr.classList.toggle("rolepg",!!scr.querySelector(".rcf"));scr.classList.toggle("godpg",obsMode()&&!!scr.querySelector(".flip"));fitRole();fitTerms();fitNames();sndSync()}
+  scr.classList.toggle("rolepg",!!scr.querySelector(".rcf"));scr.classList.toggle("godpg",obsMode()&&!!scr.querySelector(".flip"));fitRole();fitTerms();fitNames();fitHost();sndSync()}
 function render(){
   if(busy){pend=true;return}
   var k=keyOf();

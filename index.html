@@ -7581,7 +7581,7 @@ function gameScreen(){var v=gameView();if(hostGone())v[1]=hostGoneBar();return v
 function gameView(){
   var ph=G.phase,role=myRole(),Q=curQ(),head="";
   if(ph==="lobby")return[lobbyScreen(),isHost?HLB+'<button class="btn gr'+(plist().length<3?' off':'')+'" data-act="start">'+(plist().length<3?'至少要 3 位玩家':'開始遊戲！隨機分配角色')+'</button><button class="lnk" data-act="close">關閉房間，回首頁</button>':""];
-  var total=G.set.rounds,rd='第 '+G.round+' 題／共 '+total+' 題 (房號'+code+')';
+  var total=G.set.rounds,rd='第 '+G.round+' 題／共 '+total+' 題 (房號'+code+')'+(G.players&&G.players[me]?' <span style="white-space:nowrap">(玩家:'+esc(G.players[me].n)+')</span>':'');
   if(ph==="end"){return['<div class="h">遊戲結束！</div><div class="sub">最終排名</div>'+board()+(isHost?"":'<button class="lnk" data-act="leave">離開房間</button>'),isHost?HLB+'<button class="btn gr" data-act="again">再玩一局（回大廳）</button><button class="btn wh sm" data-act="close">關閉房間</button>':""]}
   if(obsMode())return[godView(ph,rd),hostBar(ph)];
   if((!role||isOut(me))&&ph!=="score"&&ph!=="reveal")return['<div class="sub rd">'+rd+'</div><div class="waitbox">'+avp(me,"lg")+'<div class="h">該回合遊戲中，請稍候</div><div class="sub">下一回合開始時，會自動讓你加入遊戲。</div></div>',isHost?hostBar(ph):""];

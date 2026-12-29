@@ -358,6 +358,13 @@ body.helpon #sndbtn,body.helpon #helpbtn,body.onhome #helpbtn{display:none!impor
 @media(min-width:521px) and (min-height:791px){#helpbtn{right:calc(50vw - 122px);top:calc((100dvh - 740px)/2 + 15px)}}
 @media(min-width:521px) and (max-height:790px){#helpbtn{right:calc(50vw - 122px);top:27px}}
 .hbox .hlp{font-size:14px;font-weight:700;color:#fff;margin-top:-4px;text-shadow:0 1px 4px rgba(20,8,60,.9)}
+.hlr{display:flex;justify-content:center;gap:22px;margin-top:-4px}
+.hlr .hlp{margin:0!important;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.hsl{width:100%;max-width:340px;display:flex;flex-direction:column;gap:8px;flex:none}
+.hsc{display:flex;align-items:center;gap:12px;background:#fff6dc;border:3px solid var(--ink);border-radius:16px;padding:8px 12px;text-align:left;color:var(--ink)}
+.hsr{border-radius:12px;min-width:56px;padding:8px 0;text-align:center;font-size:15px;white-space:nowrap}
+.hsm{flex:1;min-width:0;display:flex;flex-direction:column}.hsm b{font-size:15px}.hsm small{font-size:12px;opacity:.75}
+.hss{font-size:19px;white-space:nowrap}
 .podium{height:auto!important;min-height:200px}
 .podium .pavs{display:flex;justify-content:center}.podium .pavs>*+*{margin-left:-8px}
 .podium .pt{text-align:center;line-height:1.35}
@@ -7498,7 +7505,7 @@ function speakers(role){
 /* 排名：同分並列同一名次 */
 function ranking(){var last=null,no=0;return allp().map(function(id){return[id,(P(id).s||0)]}).sort(function(a,b){return b[1]-a[1]}).map(function(p){if(p[1]!==last){no++;last=p[1]}return[p[0],p[1],no]})}
 function board(){
-  var s=ranking(),cols=["#ffd23f","#e7e0f7","#ff8a3d"],hs=[160,130,100],pod="",list=s;
+  var s=ranking(),cols=["#ffd23f","#ffec99","#ff8a3d"],hs=[160,130,100],pod="",list=s;
   if(s.length>=3){
     var gs=[1,2,3].map(function(n){return s.filter(function(p){return p[2]===n})});
     pod='<div class="podium">'+[1,0,2].filter(function(i){return gs[i].length}).map(function(i){var g=gs[i],k=g.length;
@@ -7532,11 +7539,26 @@ function helpSet(on){
 
 /* ---------- 各畫面 ---------- */
 var HLB=HL;
+/* ---------- 最近十場紀錄（只存在這支手機的瀏覽器） ---------- */
+function histKey(){return db.mode==="mock"?"bs-hist-mock":"bs-hist"}
+function histLoad(){try{var a=JSON.parse(localStorage.getItem(histKey())||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+function histSave(){
+  if(!G||G.phase!=="end"||!me||!P(me)||(isHost&&G.obs))return;
+  var id=code+"-"+(G.gid||"")+"-"+me,a=histLoad();
+  if(a.some(function(x){return x.id===id}))return;
+  var r=ranking().filter(function(p){return p[0]===me})[0];if(!r)return;
+  a.unshift({id:id,t:db.now(),room:code,np:allp().length,q:G.round,n:P(me).n,rank:r[2],s:r[1]});
+  try{localStorage.setItem(histKey(),JSON.stringify(a.slice(0,10)))}catch(e){}}
+function histScreen(){
+  var a=histLoad();function z(n){return(n<10?"0":"")+n}
+  var cards=a.map(function(x){var d=new Date(x.t),col={1:"#ffd23f",2:"#ffec99",3:"#ff8a3d"}[x.rank]||"#cfc4f2";
+    return '<div class="hsc"><b class="hsr" style="background:'+col+'">第 '+(+x.rank)+' 名</b><div class="hsm"><b>'+z(d.getMonth()+1)+'/'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())+'</b><small>房號 '+esc(x.room)+'・'+(+x.np)+' 人・'+(+x.q)+' 題</small><small>暱稱 '+esc(x.n)+'</small></div><b class="hss">'+(+x.s)+' 分</b></div>'}).join("");
+  return '<div class="h">最近十場紀錄</div>'+(cards?'<div class="hsl">'+cards+'</div>':'<div class="sub">目前還沒有紀錄</div>')+'<button class="lnk" data-act="home">返回首頁</button>'}
 function homeScreen(){
   var h=homeView().replace(/<button class="btn go"[^>]*>[^<]*<\/button>/,
    '<div class="hbox"><button class="btn go" data-act="host">建立房間</button>'+
    '<div class="jrow"><input id="jc" class="inp" inputmode="numeric" maxlength="4" placeholder="輸入房號加入" value="'+esc(ui.jcode||"")+'"><button class="btn wh" data-act="joinGo">加入</button></div>'+
-   (ui.err?'<div class="err">'+esc(ui.err)+'</div>':'')+'<button class="lnk hlp" data-act="help">玩法說明</button></div>');
+   (ui.err?'<div class="err">'+esc(ui.err)+'</div>':'')+'<div class="hlr"><button class="lnk hlp" data-act="help">玩法說明</button><button class="lnk hlp" data-act="hist">最近十場紀錄</button></div></div>');
   return h}
 function tglHtml(on){return '<label class="tgl"><input type="checkbox" id="obs"'+(on?' checked':'')+'><i></i><span>只當主持人</span><small>不下場玩，用上帝視角看整場</small></label>'}
 function obsMode(){return !!(isHost&&G&&G.obs&&!P(me))}
@@ -7628,6 +7650,7 @@ function viewOf(){
   if(s==="boot")return['<div class="sub" style="text-align:center;margin-top:120px">連線中…</div>',""];
   if(s==="intro")return[introView(),""];
   if(s==="home")return[homeScreen(),""];
+  if(s==="hist")return[histScreen(),""];
   if(s==="hname")return[hostNameScreen(),""];
   if(s==="jname")return[joinNameScreen(),""];
   if(s==="pick")return[pickScreen(),""];
@@ -7655,7 +7678,7 @@ var sndLast="",sndT=[];
 function sched(fx,ms){sndT.push(setTimeout(function(){window.SND&&SND.play(fx)},ms))}
 function sndSync(){
   var s=ui.screen,ph=G?G.phase:"",key=s==="game"?"g:"+ph+":"+(G?G.round:0):s;
-  var tr=(s==="intro"||s==="home"||s==="boot")?"home":(s==="game"?(ph==="lobby"?"lobby":(ph==="role"||ph==="speak"||ph==="vote")?"tense":"win"):"lobby");
+  var tr=(s==="intro"||s==="home"||s==="hist"||s==="boot")?"home":(s==="game"?(ph==="lobby"?"lobby":(ph==="role"||ph==="speak"||ph==="vote")?"tense":"win"):"lobby");
   SND.bgm(tr);
   if(key!==sndLast){sndLast=key;sndT.forEach(clearTimeout);sndT=[];
     if(s==="intro"){sched("stinger",0);sched("stinger",3000);sched("stinger",6000);sched("slam",9000);sched("sparkle",9350)}
@@ -7701,14 +7724,14 @@ function attach(c){
     var n=plist().length;if(G.phase==="lobby"&&n>lastCount&&lastCount>0)window.SND&&SND.play("join");lastCount=n;
     if(ui.screen==="pick"&&G.phase!=="lobby"&&P(me)&&P(me).ch>=0)ui.screen="game";
     if(G.phase!==lastPhase){ui.flip=false;clearTimeout(fpT);lastPhase=G.phase}
-    render()})}
+    histSave();render()})}
 function onFirstSnap(){
   if(!G){sessClear();ui.err="找不到這個房間，請確認房號。";ui.screen="home";me=null;code=null;render();return}
   isHost=G.host===me;lastCount=plist().length;lastPhase=G.phase;
   if(me&&P(me)){ui.screen=(P(me).ch>=0)?"game":"pick"}
   else if(me&&isHost&&G.obs){ui.screen="game"}
   else{sessClear();me=null;ui.screen="home";ui.err="這個房間已不認得你，請重新加入。"}
-  render()}
+  histSave();render()}
 function leaveLocal(){
   helpSet(false);
   if(unsub)unsub();unsub=null;presStop();sessClear();G=null;me=null;code=null;isHost=false;lastScr="";lastBar="";ui.screen="home";ui.err="";ui.name=ui.name||"";render()}
@@ -7737,6 +7760,7 @@ function startRound(round,keepRoles,extra){
     ids.forEach(function(i){roles[i]=i===th?"th":i===tt?"tt":"bs"});up[base+"th"]=hist}
   var q=G.q;
   if(!keepRoles||!q){q=pickQuestion()}
+  if(round===1)up[base+"gid"]=db.now();
   up[base+"phase"]="role";up[base+"round"]=round;up[base+"q"]=q;up[base+"roles"]=roles;up[base+"used/"+q]=true;
   up[base+"spk"]=null;up[base+"vote"]=null;up[base+"acc"]=null;up[base+"res"]=null;up[base+"out"]=outs;
   db.update(up)}
@@ -7845,6 +7869,7 @@ document.addEventListener("click",function(e){
   else if(act==="takeover"){takeOver()}
   else if(act==="hback"){hostBack(ui.jcode)}
   else if(act==="help"){helpSet(true)}
+  else if(act==="hist"){go("hist")}
   else if(act==="helpx"){helpSet(false)}
   else if(act==="god"){godSet(!ui.god)}
   else if(act==="start"){var ux={};ux["rooms/"+code+"/set/rounds"]=rdNow();startRound(1,false,ux)}

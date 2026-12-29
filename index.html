@@ -365,6 +365,13 @@ body.helpon #sndbtn,body.helpon #helpbtn,body.onhome #helpbtn{display:none!impor
 .hsr{border-radius:12px;min-width:56px;padding:8px 0;text-align:center;font-size:15px;white-space:nowrap}
 .hsm{flex:1;min-width:0;display:flex;flex-direction:column}.hsm b{font-size:15px}.hsm small{font-size:12px;opacity:.75}
 .hss{font-size:19px;white-space:nowrap}
+.hsc{flex-wrap:wrap}.hsc[data-hx]{cursor:pointer}
+.hst{font-size:12px;opacity:.55;margin-left:-4px}
+.hsx{flex-basis:100%;border-top:2px dashed rgba(26,16,51,.25);padding-top:6px;display:flex;flex-direction:column;gap:3px}
+.hsp{display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:10px;font-size:14px;font-weight:700}
+.hsp.me{background:#ffe08a}
+.hsn{width:46px;white-space:nowrap}.hsw{flex:1;min-width:0}
+.hsp .av.hsa{width:28px;height:28px;flex:none;margin:0}
 .podium{height:auto!important;min-height:200px}
 .podium .pavs{display:flex;justify-content:center}.podium .pavs>*+*{margin-left:-8px}
 .podium .pt{text-align:center;line-height:1.35}
@@ -7547,12 +7554,14 @@ function histSave(){
   var id=code+"-"+(G.gid||"")+"-"+me,a=histLoad();
   if(a.some(function(x){return x.id===id}))return;
   var r=ranking().filter(function(p){return p[0]===me})[0];if(!r)return;
-  a.unshift({id:id,t:db.now(),room:code,np:allp().length,q:G.round,n:P(me).n,rank:r[2],s:r[1]});
+  var L=ranking().map(function(p){var x=P(p[0]);return[p[2],x.n,p[1],x.ch,p[0]===me?1:0]});
+  a.unshift({L:L,id:id,t:db.now(),room:code,np:allp().length,q:G.round,n:P(me).n,rank:r[2],s:r[1]});
   try{localStorage.setItem(histKey(),JSON.stringify(a.slice(0,10)))}catch(e){}}
 function histScreen(){
   var a=histLoad();function z(n){return(n<10?"0":"")+n}
-  var cards=a.map(function(x){var d=new Date(x.t),col={1:"#ffd23f",2:"#ffec99",3:"#ff8a3d"}[x.rank]||"#cfc4f2";
-    return '<div class="hsc"><b class="hsr" style="background:'+col+'">第 '+(+x.rank)+' 名</b><div class="hsm"><b>'+z(d.getMonth()+1)+'/'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())+'</b><small>房號 '+esc(x.room)+'・'+(+x.np)+' 人・'+(+x.q)+' 題</small><small>暱稱 '+esc(x.n)+'</small></div><b class="hss">'+(+x.s)+' 分</b></div>'}).join("");
+  var cards=a.map(function(x,i){var d=new Date(x.t),col={1:"#ffd23f",2:"#ffec99",3:"#ff8a3d"}[x.rank]||"#cfc4f2",has=Array.isArray(x.L),open=has&&ui.hx===x.id;
+    var list=open?'<div class="hsx">'+x.L.map(function(r){return '<div class="hsp'+(r[4]?' me':'')+'"><span class="hsn">第 '+(+r[0])+' 名</span>'+avc(+r[3],"hsa")+'<span class="hsw">'+esc(r[1])+'</span><span>'+(+r[2])+' 分</span></div>'}).join("")+'</div>':'';
+    return '<div class="hsc"'+(has?' data-hx="'+i+'" role="button" aria-expanded="'+open+'"':'')+'><b class="hsr" style="background:'+col+'">第 '+(+x.rank)+' 名</b><div class="hsm"><b>'+z(d.getMonth()+1)+'/'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())+'</b><small>房號 '+esc(x.room)+'・'+(+x.np)+' 人・'+(+x.q)+' 題</small><small>暱稱 '+esc(x.n)+'</small></div><b class="hss">'+(+x.s)+' 分</b>'+(has?'<span class="hst">'+(open?'▲':'▼')+'</span>':'')+list+'</div>'}).join("");
   return '<div class="h">最近十場紀錄</div>'+(cards?'<div class="hsl">'+cards+'</div>':'<div class="sub">目前還沒有紀錄</div>')+'<button class="lnk" data-act="home">返回首頁</button>'}
 function homeScreen(){
   var h=homeView().replace(/<button class="btn go"[^>]*>[^<]*<\/button>/,
@@ -7815,7 +7824,7 @@ document.addEventListener("change",function(e){
 });
 document.addEventListener("input",function(e){if(e.target.id==="nm")ui.name=e.target.value;if(e.target.id==="jc")ui.jcode=e.target.value.replace(/\D/g,"")});
 document.addEventListener("click",function(e){
-  var b=e.target.closest("[data-go],[data-act],[data-flip],[data-rc],[data-adj],[data-pick],[data-sel],[data-call],[data-kick],#sndbtn");if(!b)return;
+  var b=e.target.closest("[data-go],[data-act],[data-flip],[data-rc],[data-adj],[data-pick],[data-sel],[data-call],[data-kick],[data-hx],#sndbtn");if(!b)return;
   if(b.id==="sndbtn"){var on=SND.state.on.music||SND.state.on.sfx;if(on){if(SND.state.on.music)SND.toggle("music");if(SND.state.on.sfx)SND.toggle("sfx")}else{if(!SND.state.on.music)SND.toggle("music");if(!SND.state.on.sfx)SND.toggle("sfx")}sndSync();return}
   if(b.classList.contains("off")){SND.play("tap");return}
   if(b.dataset.go!==undefined){SND.play("click");swap(function(){ui.screen=ROOM_PARAM&&!me?"jname":"home";if(ROOM_PARAM)ui.jcode=ROOM_PARAM;lastKey=keyOf();introSkip=true;paint()},false);return}
@@ -7827,6 +7836,7 @@ document.addEventListener("click",function(e){
   if(b.dataset.sel){SND.play("pop");ui.sel=b.dataset.sel;lastScr="";render();return}
   if(b.dataset.call){SND.play("click");callSpeaker(b.dataset.call);return}
   if(b.dataset.kick){var id=b.dataset.kick,p=P(id);if(!p)return;var up={};up["rooms/"+code+"/players/"+id]=null;if(G.own===id){up["rooms/"+code+"/own"]=null;up["rooms/"+code+"/ownObs"]=null}if(p.ch>=0)up["rooms/"+code+"/chars/"+p.ch]=null;SND.play("click");db.update(up);return}
+  if(b.dataset.hx!==undefined){var hr=histLoad()[+b.dataset.hx];if(hr){SND.play("tap");ui.hx=ui.hx===hr.id?null:hr.id;render()}return}
   var act=b.dataset.act;if(!act)return;
   /* 防連點：主持控台的按鈕只在對應階段有效，轉場動畫進行中一律不收 */
   if(ACT_PH[act]){if(busy||!G||!isHost||ACT_PH[act].indexOf(G.phase)<0)return}
@@ -7869,7 +7879,7 @@ document.addEventListener("click",function(e){
   else if(act==="takeover"){takeOver()}
   else if(act==="hback"){hostBack(ui.jcode)}
   else if(act==="help"){helpSet(true)}
-  else if(act==="hist"){go("hist")}
+  else if(act==="hist"){ui.hx=null;go("hist")}
   else if(act==="helpx"){helpSet(false)}
   else if(act==="god"){godSet(!ui.god)}
   else if(act==="start"){var ux={};ux["rooms/"+code+"/set/rounds"]=rdNow();startRound(1,false,ux)}
